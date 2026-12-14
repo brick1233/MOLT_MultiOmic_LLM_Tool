@@ -11,12 +11,7 @@
       "Edit(./.claude/memory/**)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
-      "Read(~/.config/**)",
-      "Skill(brain)",
-      "Skill(brain-builder)",
-      "Skill(analyzr)",
-      "Skill(analyssst)",
-      "Agent(project-claude-fixer)"
+      "Read(~/.config/**)"
     ],
     "additionalDirectories": [
       "/tmp",
@@ -24,9 +19,9 @@
     ]
   },
   "claudeMdExcludes": [
-    "**/DS_Projects/*/CLAUDE.md",
-    "**/DS_Projects/*/.claude/CLAUDE.md",
-    "**/DS_Projects/*/.claude/CLAUDE.local.md"
+    "**/<main_prj_dir>/*/CLAUDE.md",
+    "**/<main_prj_dir>/*/.claude/CLAUDE.md",
+    "**/<main_prj_dir>/*/.claude/CLAUDE.local.md"
   ],
   "autoMemoryEnabled": false,
   "plansDirectory": "./.claude/plans",
