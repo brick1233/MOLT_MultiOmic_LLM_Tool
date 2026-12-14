@@ -1,0 +1,21 @@
+---
+citekey: Canzler2020-vj
+---
+# multiGSEA: a GSEA-based pathway enrichment analysis for multi-omics data
+
+Canzler S, Hackermüller J. BMC Bioinformatics. 2020;21:561.
+DOI: 10.1186/s12859-020-03910-x
+Paperpile citekey: Canzler2020-vj
+
+## Abstract
+Background: Gaining biological insights into molecular responses to treatments or diseases from omics data can be accomplished by gene set or pathway enrichment methods. A plethora of different tools and algorithms have been developed so far. Among those, the gene set enrichment analysis (GSEA) proved to control both type I and II errors well. In recent years the call for a combined analysis of multiple omics layers became prominent, giving rise to a few multi-omics enrichment tools. Each of these has its own drawbacks and restrictions regarding its universal application. Results: Here, we present the multiGSEA package aiding to calculate a combined GSEA-based pathway enrichment on multiple omics layers. The package queries 8 different pathway databases and relies on the robust GSEA algorithm for a single-omics enrichment analysis. In a final step, those scores will be combined to create a robust composite multi-omics pathway enrichment measure. multiGSEA supports 11 different organisms and includes a comprehensive mapping of transcripts, proteins, and metabolite IDs. Conclusions: With multiGSEA we introduce a highly versatile tool for multi-omics pathway integration that minimizes previous restrictions in terms of omics layer selection, pathway database availability, organism selection and the mapping of omics feature identifiers. multiGSEA is publicly available under the GPL-3 license at https://github.com/yigbt/multiGSEA and at bioconductor: https://bioconductor.org/packages/multiGSEA.
+
+## Relevance
+R/Bioconductor tool for pathway-level interpretation across transcriptome/proteome/metabolome: per-layer prerank GSEA on DE results, then per-pathway p-value combination (Stouffer/Fisher/Edgington).
+Downstream interpretation step for MOFA/DIABLO outputs or per-layer DE in clinical cohorts.
+
+## Code / data
+- Code: https://github.com/yigbt/multiGSEA ; https://bioconductor.org/packages/multiGSEA (GPL-3)
+- Example data: Quiros et al. 2017 mitochondrial stress (GEO GSE84631; PRIDE PXD006293; metabolomics from supplement), shipped in the package via data(transcriptome/proteome/metabolome).
+
+PDF: Paperpile reference id cd3823e0-a57a-42a1-b86c-311567abfbaa (full text read via get_text_content); no local copy

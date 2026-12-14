@@ -1,0 +1,33 @@
+---
+name: sida_implementation
+description: SIDA in R — package SIDA 1.0 (Safo 2022); ncomp K-1, rho=1 to favour separation, expand sparsity tuning grid, nested CV; covariates and SIDANet options
+metadata:
+  type: general-fact
+---
+
+Package: R `SIDA` (1.0) (Safo et al. 2022). Settings in Novoloaca2024-mq benchmark:
+- Components = K-1 (1 for binary).
+- rho (LDA vs CCA weight; default 0.5) set to 1 to favour class separation over association (mirrors DIABLO null design).
+- Default tuning range for sparsity parameter EXPANDED → substantial gain in classification performance (details in paper's Supplementary Materials; not read). Tune sparsity via nested CV ([[nested_cv_supervised_integration]]).
+- Optional adjustment covariates; SIDANet variant takes network prior.
+- Objective in paper written for D = 2 views; benchmark ran on 3 blocks (multi-view extension in package).
+- Not on CRAN (CRAN page 404). Source: GitHub `lasandrall/SIDA` (DESCRIPTION: SIDA 1.0, R >= 3.5.0; imports CVXR, RSpectra, foreach, doParallel, igraph, Matrix). NOT installed locally (rechecked 2026-12-11) → all signatures below from GitHub source, not run. Install, run by user via `!`: `remotes::install_github("lasandrall/SIDA")` (install command unverified). Exports: `sida`, `sidanet`, `sidaclassify`, `sidatunerange`, `sidanettunerange`, `cvSIDA`, `cvSIDANet`, `CorrelationPlots`, `DiscriminantPlots`.
+
+Ordered steps (signatures from package source):
+1. Input: `Xdata` = list of n x p_d matrices (samples in rows, same sample order in every view). Complete cases only: no NA handling. `Y` = integer class labels 1..K. Code takes K from `max(unique(Y))`, so recode a factor with `as.integer()` and give it consecutive labels. Check that nrow matches across views yourself: the built-in check uses `all(nsizes!=nsizes[[1]])` and misses partial mismatches.
+2. Optional covariate view (age, sex, ...) goes LAST in `Xdata` with `withCov=TRUE`. Code it as numeric; turn categorical variables into indicator variables (p.8).
+3. Tune + fit: `cvSIDA(Xdata, Y, withCov=FALSE, plotIt=FALSE, Xtestdata=NULL, Ytest=NULL, isParallel=TRUE, ncores=NULL, gridMethod='RandomSearch', AssignClassMethod='Joint', nfolds=5, ngrid=8, standardize=TRUE, maxiteration=20, weight=0.5, thresh=1e-03)`. `weight` = paper's rho. Folds are stratified by Y. `ncores=NULL` → `ceiling(detectCores()/2)`. Returns `CVOut, sidaerror, sidacorrelation, sidaerror.train, sidacorrelation.train, hatalpha, PredictedClass, optTau, gridValues, AssignClassMethod, gridMethod`. With `Xtestdata=NULL` the training data stand in for the test set, so `sidaerror` is a resubstitution error. Pass a held-out split or wrap in an outer CV ([[nested_cv_supervised_integration]]).
+4. Refit at a chosen Tau: `sida(Xdata, Y, Tau, withCov=FALSE, Xtestdata, Ytest, AssignClassMethod='Joint', plotIt=FALSE, standardize=TRUE, maxiteration=20, weight=0.5, thresh=1e-03)` → `sidaerror, sidacorrelation, hatalpha, PredictedClass`. Tau = list or vector with one entry per view (format unverified).
+5. Predict new samples: `sidaclassify(hatalpha, Xtestdata, Xdata, Y, AssignClassMethod='Joint', standardize=TRUE)` → `PredictedClass`. 'Joint' gives one label. 'Separate' gives an n x D matrix of per-view labels. Any other string errors.
+6. Selected variables = nonzero rows of `hatalpha[[d]]` (p_d x (K-1)). The group penalty zeroes a variable across all K-1 vectors at once.
+7. Plots: `DiscriminantPlots`, `CorrelationPlots`. `cvSIDA(plotIt=TRUE)` calls both on the test data. Their standalone args are unverified.
+**Modifiable:** `weight` (0.5 default; 1 = per-view LDA, 0 = CCA-like), `gridMethod` ('RandomSearch' vs 'GridSearch'), `ngrid`, `nfolds`, `standardize`, `AssignClassMethod`, `withCov`.
+- Tuning grid internals (`sidatunerange(Xdata, Y, ngrid=8, standardize=TRUE, weight=0.5, withCov=TRUE)` → `Tauvec`). Per-view Tau runs from lb = 1.2*sqrt(log(p_d)/n)*ub to ub = ||separation+association||_inf/1.2. The grid start is then raised through up to 6 candidate quantile points until all views have nonzero fraction <= 0.25 → default grid targets solutions with <= 25% of variables selected. Novoloaca's 'expanded tuning range' presumably overrides this (inference). Larger Tau = looser constraint = sparser.
+- 'RandomSearch' evaluates a random 20% of grid combinations for 2 views and 15% for >2 views. `ngrid` is forced to 5 when there are >2 views. Paper: random search similar or better error/selection than full grid search, at lower compute (p.10, p.12 Table 1). Results vary run to run → `set.seed()`.
+- Paper workflow (transferable): log2-transform skewed metabolomics; standardize each variable to mean 0, var 1; 50/50 train/test split; Tau from 5-fold CV maximizing mean accuracy on train; repeat 20 resplits (p.13). **Modifiable:** stability filter keeps variables selected in >= 60% (12/20) of resplits (p.14).
+- Failure modes (pkg source): the alternating loop stops at `maxiteration` (20) or `thresh`. If any discriminant vector becomes all-zero, the code reverts to the previous iterate and stops (Tau too large → empty model). Within-class covariance is ridge-regularized internally with lambda = sqrt(log(p)/n) for the nonsparse LDA start.
+- SIDANet: `cvSIDANet(Xdata, Y, myedges, myedgeweight, withCov=FALSE, plotIt=FALSE, Xtestdata=NULL, Ytest=NULL, isParallel=TRUE, ncores=NULL, gridMethod='RandomSearch', AssignClassMethod='Joint', nfolds=5, ngrid=8, standardize=TRUE, maxiteration=20, weight=0.5, thresh=1e-03, eta=0.5)`. Returns `sidaneterror, sidanetcorrelation, sidaneterror.train, sidanetcorrelation.train, hatalpha, PredictedClass, optTau, gridValues, ...`. Lower-level `sidanet`, `sidanettunerange` (args unverified).
+- `myedges` = list with one element per view: M_d x 2 matrix of edges (variable = column positions; 1-based assumed, unverified). Scalar `0` = no edge information for that view → falls back to SIDA penalty (e.g. metabolomics without a network). `myedgeweight` = list per view, M_d x 1 weight vector; `0` = unweighted graph Laplacian. Covariate view (last, `withCov=TRUE`) must have edges and weights = 0. Build edges by matching PPI/pathway pairs (e.g. HPRD, STRING) to column order. Paper: HPRD gave 519 edges for the gene view only (p.13).
+- **Modifiable:** `eta` in (0,1): balances network smoothing vs selection within network. Paper: try several eta values and pick the one with the best accuracy and/or correlation (p.9). Package default 0.5.
+
+**Source:** Novoloaca2024-mq p.3, p.5-6; Safo2022-pf p.1, p.8-10, p.12-14; pkg docs SIDA 1.0 (GitHub source lasandrall/SIDA R/cvSIDA.R, sida.R, sidaclassify.R, sidatunerange.R, cvSIDANet.R, myhelperfunctions.R, NAMESPACE, DESCRIPTION; verified 2026-12-11, not installed)

@@ -1,0 +1,1192 @@
+---
+title: "DIABLO Results Analysis"
+subtitle: "<NN>: Interpretation of Run <final_run> (EDIT)"
+author:
+- name: "EDIT author or group name"
+  affiliation: ""
+  email: ""
+date: "`r format(Sys.time(), '%d %B %Y %H:%M:%S %Z')`"
+params:
+  version_dir: "./analyses/<project>/version001/"
+  interp_run: "04"
+  final_run: "03"
+  sister_runs: !r c("01", "02")
+  run_permutation: FALSE
+  n_perm: 100
+knit: (function(inputFile, encoding) { rmarkdown::render(inputFile, encoding = encoding, output_dir = file.path(dirname(inputFile), "..", "results", paste0("res_", sub(pattern = "_.*$", replacement = "", x = basename(inputFile))))) })
+output:
+  bookdown::html_document2:
+    df_print: paged
+    fig_caption: yes
+    theme: cerulean
+    toc: yes
+    toc_float: true
+    toc_depth: 3
+editor_options:
+  chunk_output_type: console
+---
+
+<!--
+TEMPLATE — protocols/diablo_interpretation_template.Rmd (protocol: protocols/diablo_interpretation_protocol.md).
+To use: copy to <version_dir>/analysis/<NN>_interp<final_run>_<final script name>.Rmd (NN = next free script number; set params interp_run = NN).
+Edit ONLY: the YAML title/subtitle/author (EDIT placeholders, no default person) and params, the "Project Config" chunk, the "Question and Decisions" prose, and the INTERP placeholders.
+Inputs per run in <version_dir>/results/res_<run>/:
+  <run>_block_splsDA_final.RDS  = list(tune, model, design, ncomp)   (required)
+  <run>_block_splsDA_perf.RDS   = perf() of the final model           (required)
+  <run>_block_plsDA_perf.RDS    = perf() of the non-sparse baseline   (optional)
+  <run>_selectVar_<block>.csv   = cols feature, feature_id            (optional; maps renamed labels back to original IDs)
+-->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# basic data handling
+library(tidyverse)
+
+# for multiomic analyses
+library(mixOmics)
+
+# for MulticoreParam (parallel CV in the permutation perf)
+library(BiocParallel)
+
+# silhouette widths
+library(cluster)
+
+# feature networks
+library(igraph)
+library(ggraph)
+
+# readable point labels
+library(ggrepel)
+
+#set wd (the tool root = first parent dir holding .claude/; every path below is relative to it)
+# knit starts in the Rmd's dir, so the search finds the root upward; run interactively from a wd inside the tool
+wd <- rprojroot::find_root(criterion = rprojroot::has_dir(".claude"))
+setwd(wd)
+# knitr resets the wd after every chunk, so the knit root has to point at wd too
+knitr::opts_knit$set(root.dir = wd)
+getwd()
+
+#clean
+gc()
+
+set.seed(404)
+
+# paths, all derived from the params
+interp_run  <- params$interp_run
+final_run   <- params$final_run
+sister_runs <- params$sister_runs
+all_runs    <- c(sister_runs, final_run)
+res_root    <- paste0(params$version_dir, "results/")
+info_path   <- paste0(params$version_dir, "info/")
+prefix      <- paste0(interp_run, "_")
+res_path    <- paste0(res_root, "res_", interp_run, "/")
+dir.create(path = res_path, recursive = TRUE, showWarnings = FALSE)
+
+plot_dir <- paste0(res_path, "plots/")
+dir.create(path = plot_dir, recursive = TRUE, showWarnings = FALSE)
+
+# the knit hook names the output dir after the file name's number, so the file must start with <interp_run>_interp<final_run>
+if (!is.null(knitr::current_input())) {
+  stopifnot("ERROR: the Rmd file name must start with <interp_run>_interp<final_run> so the knit hook and res_path agree" = startsWith(basename(knitr::current_input()), paste0(interp_run, "_interp", final_run)))
+}
+```
+
+# Study information
+
+This script reads the results of DIABLO run `r final_run` and interprets them, following `./protocols/diablo_interpretation_protocol.md`. It does not re-fit or re-tune the run.
+
+- Every result here is **the experiment's result**. Associations are reported whether or not known biology explains them.
+- Correlation between features is not regulation.
+- No formal enrichment. DIABLO gives no per-feature p-values and keepX panels are small. Biology is described from official sources, not tested.
+- tune and perf ran on the full data with no outer hold-out. Every error rate here is optimistic.
+
+
+# Question and Decisions
+- Protocol step 0. EDIT this section by hand before anything else. If the final run, or why it is final, is unclear: ask the user.
+
+**Outcome.** EDIT: levels, counts, type. Chance BER = 1 − 1/K.
+
+**Aim.** EDIT: design weight and what it implies (≥ 0.5 → cross-omic links are a headline; ≤ 0.1 → discrimination).
+
+**Covariates.** EDIT: retained as a block / regressed upstream (inside or outside CV) / ignored.
+
+**Label-derived features.** EDIT: signatures or scores built against the outcome; they leak the label.
+
+**Final run and sister runs.** EDIT: table of runs, what differs, and why the final run is final.
+
+**Reading rules for error.** EDIT: vote, distance, headline comp.
+
+## Project Config
+- The only code chunk to edit.
+- `outcome_label` goes into plot titles.
+- `signature_features`: label-derived features (model feature names or original IDs). Empty if none.
+- `annotation_rowData`: per block, a data frame of feature annotation with rownames = original feature IDs. `annotation_cols`: per block, the ID/pathway columns handed to the research agents. Empty lists if none.
+- `derived_pattern`: regex flagging derived features (ratios, scores) in the duplicates check. Empty string if none.
+- CV settings must match the final script (they drive the permutation null).
+```{r}
+outcome_label <- "EDIT outcome"
+
+# CV settings from the final script
+folds <- 5
+dist  <- "centroids.dist"
+seed  <- 404
+
+# label-derived features
+signature_features <- c()
+
+# feature annotation per block (rownames = original feature IDs)
+annotation_rowData <- list()
+annotation_cols    <- list()
+
+# derived features (ratios etc.)
+derived_pattern <- "ratio"
+
+# correlation cutoffs, Singh 2019: circos 0.7, network 0.4
+circos_cutoff  <- 0.7
+network_cutoff <- 0.4
+
+# stability bands (protocol step 3)
+stable_cutoff  <- 0.8
+fragile_cutoff <- 0.5
+
+# permutation null: gated + cached, a few repeats per permutation to keep it cheap
+run_permutation <- params$run_permutation
+n_perm          <- params$n_perm
+perm_nrepeat    <- 2
+n_workers       <- 4
+bp_param        <- MulticoreParam(workers = n_workers)
+```
+
+
+# Load Results
+
+## Final Run
+```{r}
+final_bundle <- readRDS(file = paste0(res_root, "res_", final_run, "/", final_run, "_block_splsDA_final.RDS"))
+diablo_final <- final_bundle$model
+diablo_perf  <- readRDS(file = paste0(res_root, "res_", final_run, "/", final_run, "_block_splsDA_perf.RDS"))
+
+plsda_file  <- paste0(res_root, "res_", final_run, "/", final_run, "_block_plsDA_perf.RDS")
+plsda_ready <- file.exists(plsda_file)
+if (plsda_ready) plsda_perf <- readRDS(file = plsda_file)
+plsda_ready
+
+ncomp  <- diablo_final$ncomp[[1]]
+blocks <- names(diablo_final$X)
+Y      <- diablo_final$Y
+K      <- nlevels(Y)
+
+ncomp
+blocks
+table(Y)
+
+stopifnot("ERROR: the template plots comp1 x comp2, so the final model needs ncomp >= 2" = ncomp >= 2)
+if (!is.null(final_bundle$tune)) {
+  stopifnot("ERROR: the final model keepX is not identical to the cached tune. Check the final script" = isTRUE(all.equal(diablo_final$keepX, final_bundle$tune$choice.keepX)))
+}
+
+# chance BER for K classes
+chance_ber <- 1 - 1 / K
+chance_ber
+```
+
+## Sister Runs
+- All runs must carry the same samples in the same order.
+```{r}
+sister_models <- list()
+sister_perfs  <- list()
+for (run in sister_runs) {
+  sister_models[[run]] <- readRDS(file = paste0(res_root, "res_", run, "/", run, "_block_splsDA_final.RDS"))$model
+  sister_perfs[[run]]  <- readRDS(file = paste0(res_root, "res_", run, "/", run, "_block_splsDA_perf.RDS"))
+  stopifnot("ERROR: a sister run does not carry the final run's samples in the same order" = identical(rownames(sister_models[[run]]$X[[1]]), rownames(diablo_final$X[[1]])))
+}
+length(sister_models)
+```
+
+## Selected Features
+- One row per selected feature per comp per run, from each model's non-zero loadings.
+- `feature_id` = original ID from the run's selectVar CSV when it exists, else the model's feature name.
+```{r}
+res_selectVar <- data.frame()
+for (run in all_runs) {
+  if (run == final_run) {
+    run_model <- diablo_final
+  } else {
+    run_model <- sister_models[[run]]
+  }
+  for (block in names(run_model$X)) {
+    csv_file <- paste0(res_root, "res_", run, "/", run, "_selectVar_", block, ".csv")
+    id_map   <- NULL
+    if (file.exists(csv_file)) id_map <- unique(read.csv(file = csv_file)[, c("feature", "feature_id")])
+    for (comp in seq_len(run_model$ncomp[[block]])) {
+      comp_loading <- run_model$loadings[[block]][, comp]
+      comp_loading <- comp_loading[comp_loading != 0]
+      if (length(comp_loading) == 0) next
+      res1 <- data.frame(run        = run,
+                         block      = block,
+                         comp       = comp,
+                         feature    = names(comp_loading),
+                         loading    = unname(comp_loading))
+      res1$feature_id <- res1$feature
+      if (!is.null(id_map)) res1$feature_id <- id_map$feature_id[match(res1$feature, id_map$feature)]
+      res1$feature_id[is.na(res1$feature_id)] <- res1$feature[is.na(res1$feature_id)]
+      res_selectVar <- rbind(res_selectVar, res1)
+    }
+  }
+}
+res_selectVar$signature <- res_selectVar$feature %in% signature_features | res_selectVar$feature_id %in% signature_features
+table(res_selectVar$run, res_selectVar$block)
+```
+
+
+# Summary Statistics
+- Protocol step 1.
+
+## Model Settings
+```{r}
+sapply(X = diablo_final$X, FUN = dim)
+diablo_final$keepX
+diablo_final$design
+diablo_final$scale
+```
+
+## Selected Counts
+```{r}
+res_selectedCounts <- data.frame()
+for (block in blocks) {
+  block_feats <- unique(res_selectVar$feature[res_selectVar$run == final_run & res_selectVar$block == block])
+  res1 <- data.frame(block       = block,
+                     n_measured  = ncol(diablo_final$X[[block]]),
+                     n_selected  = length(block_feats),
+                     n_signature = sum(block_feats %in% res_selectVar$feature[res_selectVar$signature]),
+                     keepX       = paste(diablo_final$keepX[[block]], collapse = " / "))
+  res_selectedCounts <- rbind(res_selectedCounts, res1)
+}
+res_selectedCounts
+```
+
+## Error Rates
+- Overall BER per comp, mean ± SD over repeats; sparse final vs non-sparse baseline (if saved); WeightedVote vs MajorityVote.
+- Per-block BER = mean of that block's per-class error rates.
+- Read: sparse much worse than the baseline → keepX too small or diffuse signal. Sparse much better → signal in few features, plus selection optimism (keepX tuned on the same folds).
+```{r}
+res_error <- data.frame()
+for (comp in seq_len(ncomp)) {
+  res1 <- data.frame(model  = "sparse (final)",
+                     vote   = c("WeightedVote", "MajorityVote"),
+                     comp   = comp,
+                     BER    = c(diablo_perf$WeightedVote.error.rate[[dist]]["Overall.BER", comp],
+                                diablo_perf$MajorityVote.error.rate[[dist]]["Overall.BER", comp]),
+                     BER_sd = c(diablo_perf$WeightedVote.error.rate.sd[[dist]]["Overall.BER", comp],
+                                diablo_perf$MajorityVote.error.rate.sd[[dist]]["Overall.BER", comp]))
+  res_error <- rbind(res_error, res1)
+  if (plsda_ready) {
+    res1 <- data.frame(model  = "non-sparse (baseline)",
+                       vote   = c("WeightedVote", "MajorityVote"),
+                       comp   = comp,
+                       BER    = c(plsda_perf$WeightedVote.error.rate[[dist]]["Overall.BER", comp],
+                                  plsda_perf$MajorityVote.error.rate[[dist]]["Overall.BER", comp]),
+                       BER_sd = c(plsda_perf$WeightedVote.error.rate.sd[[dist]]["Overall.BER", comp],
+                                  plsda_perf$MajorityVote.error.rate.sd[[dist]]["Overall.BER", comp]))
+    res_error <- rbind(res_error, res1)
+  }
+}
+res_error
+
+res_blockError <- data.frame()
+for (block in blocks) {
+  for (comp in seq_len(ncomp)) {
+    res1 <- data.frame(block = block,
+                       comp  = comp,
+                       BER   = mean(diablo_perf$error.rate.per.class[[block]][[dist]][, comp]))
+    res_blockError <- rbind(res_blockError, res1)
+  }
+}
+res_blockError
+
+# ggsave
+res_error$label <- paste0(res_error$model, ", ", res_error$vote)
+ggplot(data = res_error, mapping = aes(x = factor(comp), y = BER, colour = label)) +
+  geom_pointrange(mapping = aes(ymin = BER - BER_sd, ymax = BER + BER_sd), position = position_dodge(width = 0.5)) +
+  geom_hline(yintercept = chance_ber, linetype = "dashed") +
+  annotate(geom = "text", x = 0.6, y = chance_ber + 0.02, label = "chance", hjust = 0) +
+  coord_cartesian(ylim = c(0, min(1, chance_ber + 0.15))) +
+  labs(title  = paste0("Cross-validated Error, ", outcome_label, ": DIABLO Run ", final_run),
+       x      = "Component",
+       y      = "Balanced error rate (proportion, mean +/- SD)",
+       colour = "Model, vote") +
+  theme_classic()
+ggsave(filename = paste0(plot_dir, prefix, "error_rates.pdf"), width = 10, height = 6)
+```
+
+## AUROC
+- Training-data AUC per block per comp (class vs rest for K > 2). A separation measure, not a prediction claim; its p-values are not reported.
+```{r}
+pdf(file = NULL)
+diablo_auroc <- auroc(diablo_final, roc.comp = ncomp, print = FALSE)
+invisible(dev.off())
+
+res_auroc <- data.frame()
+for (block in blocks) {
+  for (comp in seq_len(ncomp)) {
+    auc_table <- diablo_auroc[[block]][[paste0("comp", comp)]]
+    res1 <- data.frame(block    = block,
+                       comp     = comp,
+                       contrast = rownames(auc_table),
+                       AUC      = auc_table[, "AUC"])
+    res_auroc <- rbind(res_auroc, res1)
+  }
+}
+res_auroc
+```
+
+## Explained Variance
+```{r}
+res_explVar <- data.frame()
+for (block in blocks) {
+  res1 <- data.frame(block         = block,
+                     comp          = seq_len(ncomp),
+                     prop_expl_var = diablo_final$prop_expl_var[[block]][seq_len(ncomp)])
+  res_explVar <- rbind(res_explVar, res1)
+}
+res_explVar
+```
+
+## Rating
+- Protocol bands on WeightedVote BER at comp1, scaled by K/2: < 0.15, 0.15–0.30, 0.30–0.40, > 0.40 (× K/2) = strong / moderate / weak / about chance. A protocol convention, not a published threshold.
+```{r}
+headline_ber <- diablo_perf$WeightedVote.error.rate[[dist]]["Overall.BER", 1]
+headline_ber
+
+band_scale <- K / 2
+rating_ber <- "about chance"
+if (headline_ber <= 0.40 * band_scale) rating_ber <- "weak"
+if (headline_ber <= 0.30 * band_scale) rating_ber <- "moderate"
+if (headline_ber <  0.15 * band_scale) rating_ber <- "strong"
+rating_ber
+```
+
+**Interpretation.** INTERP_STEP1: BER vs chance and vs the baseline; which block predicts best alone; AUC range; explained variance (low with good separation = narrow outcome axis in a large block).
+
+
+# Sample Clustering Within Modalities
+- Protocol step 2.
+
+## Block Scores
+```{r, fig.width = 12, fig.height = 9}
+res_scores <- data.frame()
+consensus_comp1 <- rep(0, nrow(diablo_final$X[[1]]))
+consensus_comp2 <- rep(0, nrow(diablo_final$X[[1]]))
+for (block in blocks) {
+  res1 <- data.frame(sample = rownames(diablo_final$variates[[block]]),
+                     block  = block,
+                     comp1  = diablo_final$variates[[block]][, 1],
+                     comp2  = diablo_final$variates[[block]][, 2],
+                     Y      = Y)
+  res_scores <- rbind(res_scores, res1)
+  consensus_comp1 <- consensus_comp1 + diablo_final$variates[[block]][, 1] / length(blocks)
+  consensus_comp2 <- consensus_comp2 + diablo_final$variates[[block]][, 2] / length(blocks)
+}
+res1 <- data.frame(sample = rownames(diablo_final$variates[[1]]),
+                   block  = "consensus",
+                   comp1  = consensus_comp1,
+                   comp2  = consensus_comp2,
+                   Y      = Y)
+res_scores <- rbind(res_scores, res1)
+res_scores$block <- factor(res_scores$block, levels = c(blocks, "consensus"))
+
+ggplot(data = res_scores, mapping = aes(x = comp1, y = comp2, colour = Y)) +
+  geom_point() +
+  stat_ellipse(level = 0.95) +
+  facet_wrap(facets = vars(block), scales = "free") +
+  labs(title  = paste0("Sample Scores per Block, ", outcome_label, ": DIABLO Run ", final_run, " Components"),
+       x      = "Component 1",
+       y      = "Component 2",
+       colour = outcome_label) +
+  theme_classic()
+ggsave(filename = paste0(plot_dir, prefix, "block_scores.pdf"), width = 12, height = 9)
+```
+
+## Silhouette
+- Silhouette of the outcome classes on comp1–comp2 scores per block; `class = all` is the mean over samples.
+- > 0.25 visible groups; 0–0.25 overlapping; < 0 no grouping. Supervised scores flatter the classes.
+```{r}
+res_silhouette <- data.frame()
+for (block in levels(res_scores$block)) {
+  res1 <- res_scores[res_scores$block == block, ]
+  sil  <- silhouette(x = as.integer(res1$Y), dist = dist(res1[, c("comp1", "comp2")]))
+  res_silhouette <- rbind(res_silhouette, data.frame(block = block, space = "DIABLO comp1-comp2", class = "all", sil = mean(sil[, "sil_width"])))
+  for (level in levels(Y)) {
+    res_silhouette <- rbind(res_silhouette, data.frame(block = block, space = "DIABLO comp1-comp2", class = level, sil = mean(sil[res1$Y == level, "sil_width"])))
+  }
+}
+res_silhouette[res_silhouette$class == "all", ]
+```
+
+## Block Agreement
+- Pearson r between block components per comp (what `plotDiablo` shows). > 0.6 = blocks share the axis.
+```{r, fig.width = 12, fig.height = 5}
+res_blockCor <- data.frame()
+for (comp in seq_len(ncomp)) {
+  comp_scores <- matrix(NA, nrow = nrow(diablo_final$X[[1]]), ncol = length(blocks), dimnames = list(NULL, blocks))
+  for (block in blocks) comp_scores[, block] <- diablo_final$variates[[block]][, comp]
+  res1 <- as.data.frame(as.table(cor(comp_scores)))
+  colnames(res1) <- c("block_a", "block_b", "r")
+  res1$comp <- paste0("Component ", comp)
+  res_blockCor <- rbind(res_blockCor, res1)
+}
+res_blockCor[as.character(res_blockCor$block_a) < as.character(res_blockCor$block_b), ]
+
+ggplot(data = res_blockCor, mapping = aes(x = block_a, y = block_b, fill = r)) +
+  geom_tile() +
+  geom_text(mapping = aes(label = round(r, 2))) +
+  scale_fill_gradient2(low = scales::muted("blue"), high = scales::muted("red"), limits = c(-1, 1)) +
+  facet_wrap(facets = vars(comp)) +
+  labs(title = paste0("Correlation Between Block Components, ", outcome_label, ": DIABLO Run ", final_run),
+       x     = "Block",
+       y     = "Block",
+       fill  = "Pearson r") +
+  theme_classic()
+ggsave(filename = paste0(plot_dir, prefix, "block_component_correlation.pdf"), width = 12, height = 5)
+```
+
+## Unsupervised Check
+- PCA on every measured feature per block (the model's scaled data), coloured by outcome. Visible here = dominant signal; not visible = minor direction in the block (the common case).
+```{r, fig.width = 12, fig.height = 9}
+res_pca    <- data.frame()
+res_pcaVar <- data.frame()
+for (block in blocks) {
+  block_pca <- prcomp(x = diablo_final$X[[block]], center = TRUE, scale. = FALSE)
+  res_pca <- rbind(res_pca, data.frame(sample = rownames(block_pca$x), block = block, PC1 = block_pca$x[, 1], PC2 = block_pca$x[, 2], Y = Y))
+  pc_var  <- block_pca$sdev^2 / sum(block_pca$sdev^2)
+  res_pcaVar <- rbind(res_pcaVar, data.frame(block = block, PC1_var = pc_var[1], PC2_var = pc_var[2]))
+
+  sil <- silhouette(x = as.integer(Y), dist = dist(block_pca$x[, 1:2]))
+  res_silhouette <- rbind(res_silhouette, data.frame(block = block, space = "PCA PC1-PC2 (unsupervised)", class = "all", sil = mean(sil[, "sil_width"])))
+  for (level in levels(Y)) {
+    res_silhouette <- rbind(res_silhouette, data.frame(block = block, space = "PCA PC1-PC2 (unsupervised)", class = level, sil = mean(sil[Y == level, "sil_width"])))
+  }
+}
+res_pcaVar
+res_silhouette[res_silhouette$class == "all", ]
+
+ggplot(data = res_pca, mapping = aes(x = PC1, y = PC2, colour = Y)) +
+  geom_point() +
+  stat_ellipse(level = 0.95) +
+  facet_wrap(facets = vars(block), scales = "free") +
+  labs(title  = paste0("Unsupervised PCA per Block (all measured features), ", outcome_label, ": Run ", final_run, " Data"),
+       x      = "PC1",
+       y      = "PC2",
+       colour = outcome_label) +
+  theme_classic()
+ggsave(filename = paste0(plot_dir, prefix, "block_pca.pdf"), width = 12, height = 9)
+```
+
+## Permutation Null (gated)
+- Permute the outcome, refit with the final keepX and design, CV with the same folds and distance. keepX is NOT re-tuned, so the null is optimistic.
+- Cached; off unless `params$run_permutation = TRUE`. A cached null is read back.
+```{r}
+perm_file <- paste0(res_path, prefix, "permutation_null.RDS")
+
+if (run_permutation & !file.exists(perm_file)) {
+  set.seed(seed)
+  res_perm <- data.frame()
+  for (perm in seq_len(n_perm)) {
+    Y_perm <- sample(Y)
+    perm_model <- block.splsda(X      = diablo_final$X,
+                               Y      = Y_perm,
+                               ncomp  = ncomp,
+                               keepX  = diablo_final$keepX,
+                               design = diablo_final$design[blocks, blocks],
+                               scale  = TRUE)
+    perm_perf <- perf(perm_model,
+                      validation  = "Mfold",
+                      folds       = folds,
+                      nrepeat     = perm_nrepeat,
+                      dist        = dist,
+                      BPPARAM     = bp_param,
+                      seed        = seed + perm,
+                      progressBar = FALSE)
+    res_perm <- rbind(res_perm, data.frame(perm = perm, BER_comp1 = perm_perf$WeightedVote.error.rate[[dist]]["Overall.BER", 1]))
+  }
+  write_rds(x = res_perm, file = perm_file)
+}
+
+if (file.exists(perm_file)) {
+  res_perm <- readRDS(file = perm_file)
+  print(summary(res_perm$BER_comp1))
+
+  # empirical tail fraction: permutations at or below the observed BER (+1 smoothing)
+  perm_tail <- (sum(res_perm$BER_comp1 <= headline_ber) + 1) / (nrow(res_perm) + 1)
+  print(perm_tail)
+
+  perm_plot <- ggplot(data = res_perm, mapping = aes(x = BER_comp1)) +
+    geom_histogram(bins = 20) +
+    geom_vline(xintercept = headline_ber, colour = "red") +
+    labs(title = paste0("Label-permutation Null, ", outcome_label, " (fixed keepX, ", nrow(res_perm), " permutations): DIABLO Run ", final_run, " Component 1"),
+         x     = "WeightedVote balanced error rate (proportion; red = observed)",
+         y     = "Permutations (count)") +
+    theme_classic()
+  print(perm_plot)
+  ggsave(filename = paste0(plot_dir, prefix, "permutation_null.pdf"), plot = perm_plot, width = 10, height = 6)
+} else {
+  perm_tail <- NA
+  res_perm  <- data.frame(BER_comp1 = NA)
+  message("no permutation null cached; render with params = list(run_permutation = TRUE) to build it")
+}
+```
+
+**Interpretation.** INTERP_STEP2: per-block and consensus silhouette; which blocks share the axis; supervised vs unsupervised separation; permutation tail with its caveat.
+
+
+# Feature Robustness
+- Protocol step 3.
+
+## Selection Stability
+- Per repeat, the fraction of folds in which a feature was selected (absent = 0), averaged over repeats. ≥ 0.8 stable, < 0.5 fragile. Fragile features stay in.
+```{r}
+res_features <- res_selectVar[res_selectVar$run == final_run, ]
+
+n_rep <- length(diablo_perf$features$stable)
+res_features$stability <- NA
+for (i in seq_len(nrow(res_features))) {
+  freq <- rep(0, n_rep)
+  for (rep_index in seq_len(n_rep)) {
+    rep_table <- diablo_perf$features$stable[[rep_index]][[res_features$block[i]]][[paste0("comp", res_features$comp[i])]]
+    if (res_features$feature[i] %in% names(rep_table)) freq[rep_index] <- rep_table[[res_features$feature[i]]]
+  }
+  res_features$stability[i] <- mean(freq)
+}
+res_features$stability_band <- "fragile"
+res_features$stability_band[res_features$stability >= fragile_cutoff] <- "moderate"
+res_features$stability_band[res_features$stability >= stable_cutoff]  <- "stable"
+table(res_features$block, res_features$stability_band)
+
+# ggsave
+ggplot(data = res_features, mapping = aes(x = abs(loading), y = stability, colour = block)) +
+  geom_point() +
+  geom_text_repel(data = res_features[res_features$stability >= stable_cutoff | abs(res_features$loading) >= 0.3, ],
+                  mapping = aes(label = feature), size = 3, max.overlaps = 30) +
+  geom_hline(yintercept = c(fragile_cutoff, stable_cutoff), linetype = "dashed") +
+  facet_wrap(facets = vars(paste0("Component ", comp))) +
+  labs(title  = paste0("Selection Stability vs Loading, Selected Features, ", outcome_label, ": DIABLO Run ", final_run),
+       x      = "Absolute loading weight (unitless)",
+       y      = "Selection frequency across CV folds (proportion)",
+       colour = "Block") +
+  theme_classic()
+ggsave(filename = paste0(plot_dir, prefix, "stability_vs_loading.pdf"), width = 14, height = 7)
+```
+
+## Loading Direction
+- Class with the largest median of each feature (`plotLoadings(contrib = "max", method = "median")`).
+```{r}
+res_features$higher_in <- NA
+for (i in seq_len(nrow(res_features))) {
+  class_medians <- tapply(X = diablo_final$X[[res_features$block[i]]][, res_features$feature[i]], INDEX = Y, FUN = median)
+  res_features$higher_in[i] <- names(class_medians)[which.max(class_medians)]
+}
+table(res_features$block, res_features$higher_in, res_features$comp)
+```
+
+## Signature Dominance
+- Share of each block's squared loadings carried by label-derived features (loading vectors have unit L2 norm). > 0.5 on comp1 → the block mostly restates the label; rerun without them before claiming the block's other features.
+```{r}
+res_signatureShare <- data.frame()
+for (block in blocks) {
+  for (comp in seq_len(ncomp)) {
+    block_loading <- diablo_final$loadings[[block]][, comp]
+    sig_feats     <- res_features$feature[res_features$block == block & res_features$signature]
+    res_signatureShare <- rbind(res_signatureShare, data.frame(block = block, comp = comp, signature_share = sum(block_loading[names(block_loading) %in% sig_feats]^2) / sum(block_loading^2)))
+  }
+}
+res_signatureShare
+```
+
+## Duplicates and Derived Features
+- Same name selected twice (case-insensitive, any blocks) and features matching `derived_pattern`. They inflate cross-block correlation and split loadings.
+```{r}
+final_selected <- unique(res_features[, c("feature", "feature_id", "block")])
+final_selected$name_lower <- tolower(final_selected$feature)
+final_selected[final_selected$name_lower %in% final_selected$name_lower[duplicated(final_selected$name_lower)], ]
+if (derived_pattern != "") final_selected[grepl(pattern = derived_pattern, x = final_selected$feature), ]
+```
+
+## Save
+```{r}
+write.csv(x = res_features, file = paste0(res_path, prefix, "stability.csv"), row.names = FALSE)
+```
+
+**Interpretation.** INTERP_STEP3: stability per block; signature share; duplicates and what they do to the cross-block links.
+
+
+# Sensitivity: Sister Runs
+- Protocol step 4. Skipped when there are no sister runs.
+- Comps are matched by the largest |r| of consensus scores (mean of the blocks common to all runs), never by index.
+```{r}
+sisters_ready <- length(sister_runs) > 0
+res_runs      <- data.frame()
+res_scoreCor  <- data.frame()
+res_overlap   <- data.frame()
+
+if (sisters_ready) {
+  common_blocks <- blocks
+  for (run in sister_runs) common_blocks <- intersect(common_blocks, names(sister_models[[run]]$X))
+  print(common_blocks)
+
+  consensus_scores <- list()
+  for (run in all_runs) {
+    if (run == final_run) {
+      run_model <- diablo_final
+      run_perf  <- diablo_perf
+    } else {
+      run_model <- sister_models[[run]]
+      run_perf  <- sister_perfs[[run]]
+    }
+    run_ncomp <- ncol(run_model$variates[[1]])
+    res_runs  <- rbind(res_runs, data.frame(run        = run,
+                                            outcome    = paste(levels(run_model$Y), collapse = " / "),
+                                            blocks     = paste(names(run_model$X), collapse = ", "),
+                                            design     = paste(unique(run_model$design[names(run_model$X), names(run_model$X)][upper.tri(run_model$design[names(run_model$X), names(run_model$X)])]), collapse = "/"),
+                                            keepX      = paste(names(run_model$keepX), sapply(X = run_model$keepX, FUN = paste, collapse = "/"), sep = " ", collapse = "; "),
+                                            chance_BER = 1 - 1 / nlevels(run_model$Y),
+                                            BER_byComp = paste(round(run_perf$WeightedVote.error.rate[[dist]]["Overall.BER", ], 3), collapse = " / ")))
+    run_consensus <- matrix(0, nrow = nrow(run_model$X[[1]]), ncol = run_ncomp)
+    for (block in common_blocks) run_consensus <- run_consensus + run_model$variates[[block]][, seq_len(run_ncomp)] / length(common_blocks)
+    consensus_scores[[run]] <- run_consensus
+  }
+  print(res_runs)
+
+  for (run in sister_runs) {
+    score_cor <- cor(consensus_scores[[final_run]], consensus_scores[[run]])
+    print(run)
+    print(round(score_cor, 2))
+    for (comp in seq_len(ncomp)) {
+      matched <- which.max(abs(score_cor[comp, ]))
+      res_scoreCor <- rbind(res_scoreCor, data.frame(sister_run = run, final_comp = comp, matched_comp = matched, r = score_cor[comp, matched]))
+    }
+  }
+  print(res_scoreCor)
+
+  # Jaccard + sign concordance on feature_id, final comp vs matched sister comp
+  for (i in seq_len(nrow(res_scoreCor))) {
+    for (block in common_blocks) {
+      final_feats  <- res_selectVar[res_selectVar$run == final_run & res_selectVar$block == block & res_selectVar$comp == res_scoreCor$final_comp[i], ]
+      sister_feats <- res_selectVar[res_selectVar$run == res_scoreCor$sister_run[i] & res_selectVar$block == block & res_selectVar$comp == res_scoreCor$matched_comp[i], ]
+      shared_ids   <- intersect(final_feats$feature_id, sister_feats$feature_id)
+      sign_agree   <- NA
+      if (length(shared_ids) > 0) {
+        final_sign  <- sign(final_feats$loading[match(shared_ids, final_feats$feature_id)])
+        sister_sign <- sign(sister_feats$loading[match(shared_ids, sister_feats$feature_id)]) * sign(res_scoreCor$r[i])
+        sign_agree  <- mean(final_sign == sister_sign)
+      }
+      res_overlap <- rbind(res_overlap, data.frame(sister_run     = res_scoreCor$sister_run[i],
+                                                   final_comp     = res_scoreCor$final_comp[i],
+                                                   matched_comp   = res_scoreCor$matched_comp[i],
+                                                   block          = block,
+                                                   n_final        = nrow(final_feats),
+                                                   n_sister       = nrow(sister_feats),
+                                                   n_shared       = length(shared_ids),
+                                                   jaccard        = length(shared_ids) / length(union(final_feats$feature_id, sister_feats$feature_id)),
+                                                   sign_agreement = sign_agree))
+    }
+  }
+  print(res_overlap)
+
+  overlap_plot <- ggplot(data = res_overlap, mapping = aes(x = block, y = jaccard, fill = sister_run)) +
+    geom_col(position = position_dodge()) +
+    facet_wrap(facets = vars(paste0("Run ", final_run, " component ", final_comp))) +
+    labs(title = paste0("Selected-feature Overlap with Sister Runs (matched components), ", outcome_label, ": DIABLO Run ", final_run),
+         x     = "Block",
+         y     = "Jaccard index of selected features (proportion)",
+         fill  = "Sister run") +
+    theme_classic()
+  print(overlap_plot)
+  ggsave(filename = paste0(plot_dir, prefix, "sister_overlap.pdf"), plot = overlap_plot, width = 12, height = 6)
+  write.csv(x = res_overlap, file = paste0(res_path, prefix, "sister_overlap.csv"), row.names = FALSE)
+} else {
+  message("no sister runs: step 4 skipped")
+}
+```
+
+**Interpretation.** INTERP_STEP4: same axis or not (|r|); feature overlap and sign agreement; disagreement explained by what differs between runs. The final run is not re-chosen here.
+
+
+# Cross-omic Modules
+- Protocol step 5.
+- `circosPlot` similarity is built through the components, so it groups features by component, not biology. It is drawn for the component view only. **Modules use raw Pearson r**: edges = any pair with |r| >= 0.4, communities by edge betweenness.
+
+## Correlations
+```{r}
+selected_byBlock <- list()
+cord_byBlock     <- list()
+for (block in blocks) {
+  selected_byBlock[[block]] <- unique(res_features$feature[res_features$block == block])
+  cord_byBlock[[block]]     <- cor(diablo_final$X[[block]][, selected_byBlock[[block]], drop = FALSE], diablo_final$variates[[block]][, seq_len(ncomp)])
+}
+sapply(X = selected_byBlock, FUN = length)
+
+# model similarity (circosPlot's quantity) and raw r on the same features
+cord_all   <- do.call(rbind, cord_byBlock)
+sim_mat    <- cord_all %*% t(cord_all)
+feat_block <- rep(blocks, times = sapply(X = selected_byBlock, FUN = length))
+names(feat_block) <- rownames(sim_mat)
+
+X_selected <- NULL
+for (block in blocks) X_selected <- cbind(X_selected, diablo_final$X[[block]][, selected_byBlock[[block]], drop = FALSE])
+raw_cor <- cor(X_selected)
+stopifnot("ERROR: similarity and raw correlation matrices do not share features" = identical(rownames(sim_mat), colnames(X_selected)))
+
+# comps each feature was selected on
+feat_comp <- rep(NA, length(feat_block))
+names(feat_comp) <- names(feat_block)
+for (feat in names(feat_comp)) {
+  feat_comp[feat] <- paste0("comp", sort(unique(res_features$comp[res_features$feature == feat & res_features$block == feat_block[feat]])), collapse = "+")
+}
+table(feat_comp, feat_block)
+
+# every pair
+feat_names <- rownames(sim_mat)
+pair_index <- which(upper.tri(sim_mat), arr.ind = TRUE)
+res_pairs  <- data.frame(feature_a = feat_names[pair_index[, 1]],
+                         feature_b = feat_names[pair_index[, 2]],
+                         block_a   = feat_block[pair_index[, 1]],
+                         block_b   = feat_block[pair_index[, 2]],
+                         sim       = sim_mat[pair_index],
+                         r         = raw_cor[pair_index])
+res_pairs$cross_block <- res_pairs$block_a != res_pairs$block_b
+res_crossPairs        <- res_pairs[res_pairs$cross_block, ]
+
+c(sim_circos  = sum(abs(res_crossPairs$sim) >= circos_cutoff),
+  sim_network = sum(abs(res_crossPairs$sim) >= network_cutoff),
+  r_circos    = sum(abs(res_crossPairs$r) >= circos_cutoff),
+  r_network   = sum(abs(res_crossPairs$r) >= network_cutoff))
+cor(res_crossPairs$sim, res_crossPairs$r)
+
+res_edges <- res_pairs[abs(res_pairs$r) >= network_cutoff, ]
+table(paste(res_edges$block_a, res_edges$block_b, sep = " - "))
+```
+
+## Circos
+```{r, fig.width = 12, fig.height = 12}
+circosPlot(diablo_final, cutoff = circos_cutoff)
+
+# ggsave
+pdf(file = paste0(plot_dir, prefix, "circosPlot.pdf"), width = 12, height = 12)
+circosPlot(diablo_final, cutoff = circos_cutoff)
+invisible(dev.off())
+```
+
+## Modules
+- Nodes = selected features with at least one edge; features with none are "unlinked" (each its own module, kept in every table).
+```{r}
+feat_graph <- graph_from_data_frame(d = res_edges[, c("feature_a", "feature_b", "sim", "r", "cross_block")], directed = FALSE)
+V(feat_graph)$block <- feat_block[V(feat_graph)$name]
+
+set.seed(seed)
+feat_communities <- cluster_edge_betweenness(graph = feat_graph, weights = NULL)
+length(feat_communities)
+
+res_modules <- data.frame(feature = names(feat_block), block = feat_block, module = "unlinked")
+res_modules$module[match(V(feat_graph)$name, res_modules$feature)] <- paste0("M", membership(feat_communities))
+res_features$module <- res_modules$module[match(res_features$feature, res_modules$feature)]
+table(res_modules$module, res_modules$block)
+
+res_moduleSummary <- data.frame()
+for (module in sort(unique(res_modules$module[res_modules$module != "unlinked"]))) {
+  module_feats <- res_modules$feature[res_modules$module == module]
+  module_edges <- res_edges[res_edges$feature_a %in% module_feats & res_edges$feature_b %in% module_feats, ]
+  cross_edges  <- module_edges[module_edges$cross_block, ]
+  strongest    <- cross_edges[which.max(abs(cross_edges$r)), ]
+  res_moduleSummary <- rbind(res_moduleSummary, data.frame(module               = module,
+                                                           n_features           = length(module_feats),
+                                                           blocks               = paste(sort(unique(feat_block[module_feats])), collapse = ", "),
+                                                           comps                = paste(sort(unique(feat_comp[module_feats])), collapse = ", "),
+                                                           n_edges              = nrow(module_edges),
+                                                           n_cross_edges        = nrow(cross_edges),
+                                                           mean_abs_r           = mean(abs(module_edges$r)),
+                                                           strongest_cross_edge = ifelse(test = nrow(cross_edges) > 0,
+                                                                                         yes  = paste0(strongest$feature_a[1], " - ", strongest$feature_b[1], " (r ", round(strongest$r[1], 2), ")"),
+                                                                                         no   = "none"),
+                                                           members              = paste(module_feats, collapse = "; ")))
+}
+res_moduleSummary[order(-res_moduleSummary$n_features), c("module", "n_features", "blocks", "comps", "n_edges", "n_cross_edges", "mean_abs_r", "strongest_cross_edge")]
+```
+
+## Single-block Modules
+- Features with no cross-block edge reach the other blocks only through the shared component. Their 3 strongest cross-block partners (below the cutoff) are kept here.
+```{r}
+singleBlock_feats <- res_modules$feature[res_modules$module %in% c(res_moduleSummary$module[res_moduleSummary$n_cross_edges == 0], "unlinked")]
+
+res_weakLinks <- data.frame()
+for (feat in singleBlock_feats) {
+  res1 <- res_crossPairs[res_crossPairs$feature_a == feat | res_crossPairs$feature_b == feat, ]
+  if (nrow(res1) == 0) next
+  res1 <- res1[order(-abs(res1$r)), ][seq_len(min(3, nrow(res1))), ]
+  res_weakLinks <- rbind(res_weakLinks, data.frame(feature = feat,
+                                                   module  = res_modules$module[res_modules$feature == feat],
+                                                   partner = ifelse(test = res1$feature_a == feat, yes = res1$feature_b, no = res1$feature_a),
+                                                   r       = round(res1$r, 2),
+                                                   sim     = round(res1$sim, 2)))
+}
+res_weakLinks
+```
+
+## Module Network
+```{r, fig.width = 16, fig.height = 12}
+E(feat_graph)$sign   <- ifelse(test = E(feat_graph)$r > 0, yes = "positive", no = "negative")
+V(feat_graph)$module <- paste0("M", membership(feat_communities))
+
+set.seed(seed)
+ggraph(graph = feat_graph, layout = "fr") +
+  geom_edge_link(mapping = aes(colour = sign, width = abs(r)), alpha = 0.4) +
+  scale_edge_width(range = c(0.2, 2)) +
+  scale_edge_colour_manual(values = c(positive = scales::muted("red"), negative = scales::muted("blue"))) +
+  geom_node_point(mapping = aes(colour = block), size = 4) +
+  geom_node_text(mapping = aes(label = paste0(name, " [", module, "]")), size = 2.5, repel = TRUE, max.overlaps = 60) +
+  labs(title       = paste0("Feature Correlation Network (|r| >= ", network_cutoff, "), ", outcome_label, ": DIABLO Run ", final_run, " Selected Features"),
+       colour      = "Block",
+       edge_colour = "Correlation sign",
+       edge_width  = "|Pearson r|") +
+  theme_void()
+ggsave(filename = paste0(plot_dir, prefix, "module_network.pdf"), width = 16, height = 12)
+```
+
+## Save
+- `features_for_annotation.csv` is the input to the annotation research (protocol step 7): every selected feature, its module, and the configured ID columns.
+```{r}
+res_annotationInput <- res_features
+res_annotationInput$ids <- ""
+for (block in names(annotation_rowData)) {
+  block_rows <- which(res_annotationInput$block == block)
+  for (col in annotation_cols[[block]]) {
+    col_values <- annotation_rowData[[block]][res_annotationInput$feature_id[block_rows], col]
+    res_annotationInput$ids[block_rows] <- paste0(res_annotationInput$ids[block_rows], col, "=", col_values, "; ")
+  }
+}
+
+write.csv(x = res_annotationInput, file = paste0(res_path, prefix, "features_for_annotation.csv"), row.names = FALSE)
+write.csv(x = res_modules, file = paste0(res_path, prefix, "modules.csv"), row.names = FALSE)
+write.csv(x = res_edges, file = paste0(res_path, prefix, "module_edges.csv"), row.names = FALSE)
+write.csv(x = res_moduleSummary, file = paste0(res_path, prefix, "module_summary.csv"), row.names = FALSE)
+write.csv(x = res_weakLinks, file = paste0(res_path, prefix, "singleBlock_weakLinks.csv"), row.names = FALSE)
+```
+
+**Interpretation.** INTERP_STEP5: number and size of modules; which span blocks; how modules map onto comps; single-block modules and their weak links.
+
+
+# Biological Annotation
+- Protocol step 6. Descriptive only. Runs once `info/<prefix>feature_annotation_curated.csv` exists (research agents, protocol step 7); grading runs once `info/<prefix>module_connections_curated.csv` exists.
+- Grades: **A** direct; **B** adjacent (≤ 2 steps up/downstream); **C** shared context; **D** loose; **U** unknown.
+
+## Curated Annotation
+```{r}
+annotation_file   <- paste0(info_path, prefix, "feature_annotation_curated.csv")
+connections_file  <- paste0(info_path, prefix, "module_connections_curated.csv")
+annotation_ready  <- file.exists(annotation_file)
+connections_ready <- annotation_ready & file.exists(connections_file)
+c(annotation_ready = annotation_ready, connections_ready = connections_ready)
+
+# placeholders so the summary and the RDS work at every stage
+res_annotation    <- NULL
+res_groupPairs    <- NULL
+res_strongPairs   <- NULL
+res_connections   <- NULL
+res_gradedEdges   <- NULL
+res_looseGroups   <- NULL
+res_looseFeatures <- NULL
+
+if (annotation_ready) {
+  res_annotation <- read.csv(file = annotation_file, check.names = FALSE)
+  stopifnot("ERROR: the curated annotation does not cover exactly the selected features" = setequal(res_annotation$feature, res_modules$feature))
+  stopifnot("ERROR: a feature has no functional group (unknown/poorly characterised is allowed)" = !anyNA(res_annotation$functional_group) & all(res_annotation$functional_group != ""))
+  res_features$functional_group <- res_annotation$functional_group[match(res_features$feature, res_annotation$feature)]
+  res_modules$functional_group  <- res_annotation$functional_group[match(res_modules$feature, res_annotation$feature)]
+  print(table(res_annotation$verified, res_annotation$block))
+} else {
+  message("no curated annotation yet: run the research agents on ", prefix, "features_for_annotation.csv (protocol step 7)")
+}
+```
+
+## Functional Groups per Module
+```{r, fig.width = 14, fig.height = 12, eval = annotation_ready}
+res_modules$module_plot <- res_modules$module
+big_modules <- res_moduleSummary$module[res_moduleSummary$n_cross_edges > 0]
+res_modules$module_plot[!res_modules$module %in% big_modules] <- "single-block / unlinked"
+
+res1 <- as.data.frame(table(module = res_modules$module_plot, block = res_modules$block, functional_group = res_modules$functional_group))
+res1 <- res1[res1$Freq > 0, ]
+
+ggplot(data = res1, mapping = aes(x = block, y = functional_group, fill = Freq)) +
+  geom_tile() +
+  geom_text(mapping = aes(label = Freq)) +
+  scale_fill_gradient(low = "grey90", high = scales::muted("red")) +
+  facet_wrap(facets = vars(module)) +
+  labs(title = paste0("Functional Groups of Selected Features per Module and Block, ", outcome_label, ": DIABLO Run ", final_run),
+       x     = "Block",
+       y     = "Functional group (curated annotation)",
+       fill  = "Features (count)") +
+  theme_classic() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+ggsave(filename = paste0(plot_dir, prefix, "functional_groups.pdf"), width = 14, height = 12)
+```
+
+## Grading Inputs
+- What the connector agent grades: every functional-group pair correlated across blocks inside one module, plus every cross-block feature pair at |r| >= 0.7.
+```{r, eval = annotation_ready}
+res_gradeInput <- res_edges[res_edges$cross_block, ]
+res_gradeInput$module_a <- res_modules$module[match(res_gradeInput$feature_a, res_modules$feature)]
+res_gradeInput$module_b <- res_modules$module[match(res_gradeInput$feature_b, res_modules$feature)]
+res_gradeInput <- res_gradeInput[res_gradeInput$module_a == res_gradeInput$module_b, ]
+res_gradeInput$module  <- res_gradeInput$module_a
+res_gradeInput$group_a <- res_annotation$functional_group[match(res_gradeInput$feature_a, res_annotation$feature)]
+res_gradeInput$group_b <- res_annotation$functional_group[match(res_gradeInput$feature_b, res_annotation$feature)]
+res_gradeInput$pair <- ifelse(test = res_gradeInput$group_a < res_gradeInput$group_b,
+                              yes  = paste(res_gradeInput$group_a, res_gradeInput$group_b, sep = " || "),
+                              no   = paste(res_gradeInput$group_b, res_gradeInput$group_a, sep = " || "))
+
+res_groupPairs <- unique(res_gradeInput[, c("module", "pair")])
+res_groupPairs$n_edges    <- NA
+res_groupPairs$mean_abs_r <- NA
+res_groupPairs$max_abs_r  <- NA
+res_groupPairs$examples   <- NA
+for (i in seq_len(nrow(res_groupPairs))) {
+  res1 <- res_gradeInput[res_gradeInput$module == res_groupPairs$module[i] & res_gradeInput$pair == res_groupPairs$pair[i], ]
+  res1 <- res1[order(-abs(res1$r)), ]
+  res_groupPairs$n_edges[i]    <- nrow(res1)
+  res_groupPairs$mean_abs_r[i] <- mean(abs(res1$r))
+  res_groupPairs$max_abs_r[i]  <- max(abs(res1$r))
+  res2 <- res1[seq_len(min(4, nrow(res1))), ]
+  res_groupPairs$examples[i]   <- paste0(res2$feature_a, " ~ ", res2$feature_b, " (r ", round(res2$r, 2), ")", collapse = "; ")
+}
+res_groupPairs <- res_groupPairs[order(res_groupPairs$module, -res_groupPairs$n_edges), ]
+res_strongPairs <- res_gradeInput[abs(res_gradeInput$r) >= circos_cutoff, c("module", "feature_a", "feature_b", "block_a", "block_b", "r", "group_a", "group_b")]
+c(group_pairs = nrow(res_groupPairs), strong_pairs = nrow(res_strongPairs))
+
+write.csv(x = res_groupPairs, file = paste0(res_path, prefix, "grading_input_group_pairs.csv"), row.names = FALSE)
+write.csv(x = res_strongPairs, file = paste0(res_path, prefix, "grading_input_strong_pairs.csv"), row.names = FALSE)
+```
+
+## Graded Links
+- Every cross-block module edge takes its group pair's grade; a feature-level grade overrides it.
+```{r, eval = connections_ready}
+res_connections <- read.csv(file = connections_file, check.names = FALSE)
+grade_levels <- c("A", "B", "C", "D", "U")
+stopifnot("ERROR: a connection has a grade outside A/B/C/D/U" = all(res_connections$grade %in% grade_levels))
+table(res_connections$level, res_connections$grade)
+
+res_gradedEdges <- res_gradeInput
+res_gradedEdges$grade    <- NA
+res_gradedEdges$relation <- NA
+group_conn <- res_connections[res_connections$level == "group", ]
+for (i in seq_len(nrow(res_gradedEdges))) {
+  hit <- which(group_conn$module == res_gradedEdges$module[i] &
+               ((group_conn$item_a == res_gradedEdges$group_a[i] & group_conn$item_b == res_gradedEdges$group_b[i]) |
+                (group_conn$item_a == res_gradedEdges$group_b[i] & group_conn$item_b == res_gradedEdges$group_a[i])))
+  if (length(hit) > 0) {
+    res_gradedEdges$grade[i]    <- group_conn$grade[hit[1]]
+    res_gradedEdges$relation[i] <- group_conn$relation[hit[1]]
+  }
+}
+feature_conn <- res_connections[res_connections$level == "feature", ]
+for (i in seq_len(nrow(feature_conn))) {
+  hit <- which((res_gradedEdges$feature_a == feature_conn$item_a[i] & res_gradedEdges$feature_b == feature_conn$item_b[i]) |
+               (res_gradedEdges$feature_a == feature_conn$item_b[i] & res_gradedEdges$feature_b == feature_conn$item_a[i]))
+  res_gradedEdges$grade[hit]    <- feature_conn$grade[i]
+  res_gradedEdges$relation[hit] <- feature_conn$relation[i]
+}
+stopifnot("ERROR: a cross-block module edge has no grade. The connections file is missing a group pair" = !anyNA(res_gradedEdges$grade))
+res_gradedEdges$grade <- factor(res_gradedEdges$grade, levels = grade_levels)
+
+table(res_gradedEdges$module, res_gradedEdges$grade)
+round(prop.table(table(res_gradedEdges$module, res_gradedEdges$grade), margin = 1), 2)
+
+ggplot(data = res_gradedEdges, mapping = aes(x = module, fill = grade)) +
+  geom_bar(position = "fill") +
+  scale_fill_manual(values = c(A = "#1b7837", B = "#7fbf7b", C = "#d9f0d3", D = "#f1a340", U = "#b2182b"), drop = FALSE) +
+  labs(title = paste0("Documented Biology of Cross-block Feature Links (|r| >= ", network_cutoff, "), ", outcome_label, ": DIABLO Run ", final_run),
+       x     = "Module",
+       y     = "Cross-block edges (proportion)",
+       fill  = "Evidence grade") +
+  theme_classic()
+ggsave(filename = paste0(plot_dir, prefix, "evidence_grades.pdf"), width = 10, height = 6)
+
+knitr::kable(res_connections[res_connections$grade %in% c("A", "B"), c("level", "module", "item_a", "item_b", "grade", "relation", "mechanism")], row.names = FALSE)
+write.csv(x = res_gradedEdges, file = paste0(res_path, prefix, "graded_edges.csv"), row.names = FALSE)
+```
+
+**Interpretation.** INTERP_STEP6: documented chains (A/B) per module, including up/downstream steps; weak A grades resting only on shared signalling maps.
+
+
+# Loose or Unknown Connections
+- These are the experiment's results: correlations between features whose connection is undocumented (U) or only loosely documented (D). They are not discarded. They are candidates for new biology or for technical structure; telling the two apart needs follow-up.
+```{r, eval = connections_ready}
+res_looseGroups <- res_connections[res_connections$level == "group" & res_connections$grade %in% c("D", "U"), c("module", "item_a", "item_b", "grade", "relation")]
+res_looseGroups$n_edges   <- NA
+res_looseGroups$max_abs_r <- NA
+res_looseGroups$examples  <- NA
+for (i in seq_len(nrow(res_looseGroups))) {
+  hit <- res_gradedEdges[res_gradedEdges$module == res_looseGroups$module[i] &
+                         ((res_gradedEdges$group_a == res_looseGroups$item_a[i] & res_gradedEdges$group_b == res_looseGroups$item_b[i]) |
+                          (res_gradedEdges$group_a == res_looseGroups$item_b[i] & res_gradedEdges$group_b == res_looseGroups$item_a[i])), ]
+  res_looseGroups$n_edges[i]   <- nrow(hit)
+  res_looseGroups$max_abs_r[i] <- round(max(abs(hit$r)), 2)
+  hit <- hit[order(-abs(hit$r)), ][seq_len(min(3, nrow(hit))), ]
+  res_looseGroups$examples[i]  <- paste0(hit$feature_a, " ~ ", hit$feature_b, " (r ", round(hit$r, 2), ")", collapse = "; ")
+}
+res_looseGroups <- res_looseGroups[order(-res_looseGroups$n_edges), ]
+knitr::kable(res_looseGroups, row.names = FALSE)
+
+res_looseFeatures <- res_connections[res_connections$level == "feature" & res_connections$grade %in% c("D", "U"), c("module", "item_a", "item_b", "grade", "relation")]
+res_looseFeatures$r <- NA
+for (i in seq_len(nrow(res_looseFeatures))) res_looseFeatures$r[i] <- round(raw_cor[res_looseFeatures$item_a[i], res_looseFeatures$item_b[i]], 2)
+knitr::kable(res_looseFeatures, row.names = FALSE)
+
+write.csv(x = res_looseGroups, file = paste0(res_path, prefix, "loose_unknown_groups.csv"), row.names = FALSE)
+write.csv(x = res_looseFeatures, file = paste0(res_path, prefix, "loose_unknown_features.csv"), row.names = FALSE)
+```
+
+```{r, eval = annotation_ready}
+# features the research could not place in any characterised process
+res_unknownFeatures <- res_features[res_features$functional_group == "unknown/poorly characterised", c("feature", "block", "comp", "loading", "stability", "higher_in", "module")]
+knitr::kable(res_unknownFeatures, row.names = FALSE, digits = 3)
+```
+
+```{r}
+# single-block modules: links through the component only
+knitr::kable(res_weakLinks, row.names = FALSE)
+```
+
+**Interpretation.** INTERP_LOOSE: list the strongest D/U pairs by edges and |r|; say plainly that their connection is unknown or loose; possible technical explanations named as possibilities, not conclusions.
+
+
+# Confidence Summary
+- Protocol step 8.
+```{r}
+sil_all       <- res_silhouette[res_silhouette$class == "all", ]
+sil_consensus <- sil_all$sil[sil_all$block == "consensus" & sil_all$space == "DIABLO comp1-comp2"]
+sil_pca_max   <- max(sil_all$sil[sil_all$space == "PCA PC1-PC2 (unsupervised)"])
+blockCor_comp1 <- res_blockCor[res_blockCor$comp == "Component 1" & as.character(res_blockCor$block_a) < as.character(res_blockCor$block_b), ]
+stable_share  <- mean(res_features$stability >= stable_cutoff)
+fragile_share <- mean(res_features$stability <  fragile_cutoff)
+sig_share_max <- max(res_signatureShare$signature_share)
+
+rating_perm <- "not run"
+evidence_perm <- "not run"
+if (!is.na(perm_tail)) {
+  evidence_perm <- paste0("tail fraction ", round(perm_tail, 3), " (", nrow(res_perm), " permutations; null median ", round(median(res_perm$BER_comp1), 3), ")")
+  rating_perm   <- "within null"
+  if (perm_tail <= 0.05) rating_perm <- "above null (optimistic null)"
+}
+
+rating_sil <- "no grouping"
+if (sil_consensus > 0) rating_sil <- "overlapping"
+if (sil_consensus > 0.25) rating_sil <- "visible groups"
+
+rating_pca <- "not visible unsupervised"
+if (sil_pca_max > 0) rating_pca <- "minor direction"
+if (sil_pca_max > 0.25) rating_pca <- "dominant signal"
+
+rating_blockCor <- "weak"
+if (max(blockCor_comp1$r) > 0.6) rating_blockCor <- "partial"
+if (min(blockCor_comp1$r) > 0.6) rating_blockCor <- "strong"
+
+rating_stability <- "mixed"
+if (stable_share >= 0.5) rating_stability <- "stable"
+if (fragile_share >= 0.5) rating_stability <- "fragile"
+
+rating_signature <- "none"
+if (sig_share_max > 0) rating_signature <- "present, not dominant"
+if (sig_share_max > 0.5) rating_signature <- "dominant"
+
+evidence_sister <- "no sister runs"
+rating_sister   <- "not assessed"
+if (sisters_ready) {
+  sister_r        <- abs(res_scoreCor$r[res_scoreCor$final_comp == 1])
+  evidence_sister <- paste0(paste(res_scoreCor$sister_run[res_scoreCor$final_comp == 1], collapse = " / "), ": ", paste(round(sister_r, 2), collapse = " / "))
+  rating_sister   <- "different axis"
+  if (min(sister_r) > 0.6) rating_sister <- "similar axis"
+  if (min(sister_r) > 0.8) rating_sister <- "same axis"
+}
+
+evidence_bio <- "not graded yet"
+rating_bio   <- "not graded"
+if (connections_ready) {
+  ab_share     <- mean(res_gradedEdges$grade %in% c("A", "B"))
+  du_share     <- mean(res_gradedEdges$grade %in% c("D", "U"))
+  evidence_bio <- paste0(round(100 * ab_share), "% A/B, ", round(100 * du_share), "% D/U of ", nrow(res_gradedEdges), " cross-block module edges")
+  rating_bio   <- "mixed"
+  if (ab_share >= 0.5) rating_bio <- "mostly documented"
+  if (du_share >= 0.5) rating_bio <- "mostly undocumented"
+}
+
+res_confidence <- data.frame(criterion = c("Error vs chance (WeightedVote BER, comp1)",
+                                           "Permutation null (fixed keepX)",
+                                           "Class separation (silhouette, DIABLO consensus)",
+                                           "Separation without supervision (silhouette, PCA)",
+                                           "Block agreement (comp1 block-component r)",
+                                           "Feature selection stability",
+                                           "Label-derived signature dominance",
+                                           "Sister-run concordance (comp1 consensus |r|)",
+                                           "Biological coherence of cross-block links"),
+                             evidence  = c(paste0(round(headline_ber, 3), " vs chance ", round(chance_ber, 3), ifelse(test = plsda_ready, yes = paste0("; non-sparse baseline ", round(res_error$BER[res_error$model == "non-sparse (baseline)" & res_error$vote == "WeightedVote" & res_error$comp == 1][1], 3)), no = "")),
+                                           evidence_perm,
+                                           paste0("consensus ", round(sil_consensus, 2)),
+                                           paste0("max over blocks ", round(sil_pca_max, 2)),
+                                           paste0("r ", round(min(blockCor_comp1$r), 2), " to ", round(max(blockCor_comp1$r), 2)),
+                                           paste0(round(100 * stable_share), "% stable, ", round(100 * fragile_share), "% fragile"),
+                                           paste0("max share of squared loadings ", round(sig_share_max, 2)),
+                                           evidence_sister,
+                                           evidence_bio),
+                             rating    = c(rating_ber, rating_perm, rating_sil, rating_pca, rating_blockCor, rating_stability, rating_signature, rating_sister, rating_bio))
+knitr::kable(res_confidence, row.names = FALSE)
+write.csv(x = res_confidence, file = paste0(res_path, prefix, "confidence_summary.csv"), row.names = FALSE)
+```
+
+**Overall.** INTERP_OVERALL: two or three sentences: how far to trust the model, what the cross-omic structure is, and what is new.
+
+
+# Save All
+- One RDS = source of truth; CSVs are shareable copies.
+```{r}
+write_rds(x = list(selected_counts  = res_selectedCounts,
+                   error            = res_error,
+                   block_error      = res_blockError,
+                   auroc            = res_auroc,
+                   expl_var         = res_explVar,
+                   silhouette       = res_silhouette,
+                   block_cor        = res_blockCor,
+                   pca_var          = res_pcaVar,
+                   features         = res_features,
+                   signature_share  = res_signatureShare,
+                   sister_runs      = res_runs,
+                   sister_score_cor = res_scoreCor,
+                   sister_overlap   = res_overlap,
+                   pairs            = res_pairs,
+                   modules          = res_modules,
+                   module_summary   = res_moduleSummary,
+                   weak_links       = res_weakLinks,
+                   annotation       = res_annotation,
+                   group_pairs      = res_groupPairs,
+                   strong_pairs     = res_strongPairs,
+                   connections      = res_connections,
+                   graded_edges     = res_gradedEdges,
+                   loose_groups     = res_looseGroups,
+                   loose_features   = res_looseFeatures,
+                   confidence       = res_confidence),
+          file = paste0(res_path, prefix, "results_tables.RDS"))
+```
+
+
+# References {.unnumbered}
+
+- Singh A, et al. DIABLO: an integrative approach for identifying key molecular drivers from multi-omics assays. *Bioinformatics*. 2019;35(17):3055-3062. doi:10.1093/bioinformatics/bty1054
+- Rohart F, et al. mixOmics: An R package for 'omics feature selection and multiple data integration. *PLoS Comput Biol*. 2017;13(11):e1005752. doi:10.1371/journal.pcbi.1005752
+- González I, et al. Visualising associations between paired 'omics' data sets. *BioData Min*. 2012;5(1):19. doi:10.1186/1756-0381-5-19
+- Rousseeuw PJ. Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. *J Comput Appl Math*. 1987;20:53-65. doi:10.1016/0377-0427(87)90125-7
+
+
+# Session info {.unnumbered}
+```{r}
+sessionInfo()
+```

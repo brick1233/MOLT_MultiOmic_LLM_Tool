@@ -1,0 +1,1289 @@
+---
+title: "MOFA Results Analysis"
+subtitle: "<NN>: Interpretation of the MOFA Fit in <fit_run> (EDIT)"
+author:
+- name: "EDIT author or group name"
+  affiliation: ""
+  email: ""
+date: "`r format(Sys.time(), '%d %B %Y %H:%M:%S %Z')`"
+params:
+  version_dir: "./analyses/<project>/version001/"
+  interp_run: "04"
+  fit_run: "02"
+  run_refits: FALSE
+  refit_subset: "all"
+knit: (function(inputFile, encoding) { rmarkdown::render(inputFile, encoding = encoding, output_dir = file.path(dirname(inputFile), "..", "results", paste0("res_", sub(pattern = "_.*$", replacement = "", x = basename(inputFile))))) })
+output:
+  bookdown::html_document2:
+    df_print: paged
+    fig_caption: yes
+    theme: cerulean
+    toc: yes
+    toc_float: true
+    toc_depth: 3
+editor_options:
+  chunk_output_type: console
+---
+
+<!--
+TEMPLATE — protocols/mofa_interpretation_template.Rmd (protocol: protocols/mofa_interpretation_protocol.md).
+To use: copy to <version_dir>/analysis/<NN>_interp<fit_run>_<fit script name>.Rmd (NN = next free script number; set params interp_run = NN).
+Edit ONLY: the YAML title/subtitle/author (EDIT placeholders, no default person) and params, the "Project Config!" chunk, the "Question and Decisions" prose, and the INTERP placeholders.
+Inputs in <version_dir>/results/res_<fit_run>/ (names set in the config chunk):
+  fitted model (.hdf5, saved with save_data = TRUE)                       (required)
+  factor scores RDS (samples x factors)                                   (required; checked against the model)
+  feature rowData RData (one data frame per view, a `label` col)          (required)
+  enrichment RData with run_enrichment results named res_<view>_<sign>    (optional; Step 4 skipped without it)
+  factor x external variable tables from the association script (Step 5)  (optional; read for Steps 7-8)
+Refits (Step 2) need the MOFA Python backend (basilisk mofa_env). Render once with params run_refits = TRUE; every refit is cached, so an interrupted run resumes.
+-->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# basic data handling
+library(tidyverse)
+
+# for multiomic factor analysis
+library(MOFA2)
+
+# feature networks
+library(igraph)
+library(ggraph)
+
+#set wd (the tool root = first parent dir holding .claude/; every path below is relative to it)
+# knit starts in the Rmd's dir, so the search finds the root upward; run interactively from a wd inside the tool
+wd <- rprojroot::find_root(criterion = rprojroot::has_dir(".claude"))
+setwd(wd)
+# knitr resets the wd after every chunk, so the knit root has to point at wd too
+knitr::opts_knit$set(root.dir = wd)
+getwd()
+
+#clean!
+gc()
+
+set.seed(404)
+
+# paths, all derived from the params
+interp_run <- params$interp_run
+fit_run   <- params$fit_run
+res_root  <- paste0(params$version_dir, "results/")
+fit_path  <- paste0(res_root, "res_", fit_run, "/")
+info_path <- paste0(params$version_dir, "info/")
+prefix    <- paste0(interp_run, "_")
+res_path  <- paste0(res_root, "res_", interp_run, "/")
+dir.create(path = res_path, recursive = TRUE, showWarnings = FALSE)
+
+plot_dir <- paste0(res_path, "plots/")
+dir.create(path = plot_dir, recursive = TRUE, showWarnings = FALSE)
+
+# refits are cached one file each, so an interrupted run resumes
+refit_dir <- paste0(res_path, "refits/")
+dir.create(path = refit_dir, recursive = TRUE, showWarnings = FALSE)
+
+# the knit hook names the output dir after the file name's number, so the file must start with <interp_run>_interp<fit_run>
+if (!is.null(knitr::current_input())) {
+  stopifnot("ERROR: the Rmd file name must start with <interp_run>_interp<fit_run> so the knit hook and res_path agree" = startsWith(basename(knitr::current_input()), paste0(interp_run, "_interp", fit_run)))
+}
+```
+
+# Study information
+
+This script reads the MOFA2 fit of script `r fit_run` and interprets it, following `./protocols/mofa_interpretation_protocol.md`. It does not change the fitted model; the refits in Step 2 are checks, never model selection.
+
+- Every result here is **the experiment's result**. Associations are reported whether or not known biology explains them.
+- A factor is an axis of omic co-variation in these samples, not a pathway, a cell type or an outcome. Biological labels are interpretations.
+- Enrichment of plasma / serum features = the set members' circulating levels move together, not tissue pathway activity. Background = the measured, model-retained features.
+- Correlation between features is not regulation.
+- All bands and cutoffs below (1 % R², stability bands, coherence classes, confidence bands) are protocol conventions, not published thresholds.
+
+
+# Question and Decisions
+- Protocol step 0. EDIT this section by hand before anything else. If the external variables, replicate sets or the final model are unclear: ask the user.
+
+**Views.** EDIT: features per view, selection (HVF n, force-retained features and their provenance, dropped duplicates / derived features / signatures), scaling.
+
+**Covariate handling.** EDIT: regressed upstream (whole cohort or the modelled subset), a view, or ignored.
+
+**Model settings.** EDIT: `num_factors`, `drop_factor_threshold`, `spikeslab_weights`, likelihoods, convergence mode, groups.
+
+**External variables.** EDIT: what, type, coding direction (confirmed by the user), rare-class flags. Which script tests them (Step 5).
+
+**Replicate sets.** EDIT: e.g. paired tissues or two raters on the same omics; analysed separately; what agreement means.
+
+**Not in the model.** EDIT: confirm the tested variables are not views of this model.
+
+## Project Config!
+- The only code chunk to edit.
+- File names point at the fit script's outputs. Fit settings must match the fit script's Parameters chunk (they drive the refits).
+- `view_rowData`: per view, a data frame with rownames = model feature names and a `label` column.
+- `signature_features`, `force_retained_features`: model feature names; empty if none. `derived_pattern`: regex for derived features (ratios, percentages); empty string if none.
+- `set_labels`: per view, a named vector set ID -> readable name; views not listed use the set ID.
+- `annotation_cols`: per view, the ID/pathway columns of the rowData handed to the research agents (Step 7).
+- `assoc_file` / `agreement_file`: the Step 5 association tables; empty string if none yet.
+```{r}
+model_label <- "EDIT model label for titles"
+
+# fit outputs
+model_file      <- paste0(fit_path, fit_run, "_mofa_EDIT.hdf5")
+scores_file     <- paste0(fit_path, fit_run, "_factor_scores.RDS")
+rowData_file    <- paste0(fit_path, fit_run, "_mofa_feature_rowData.RData")
+enrichment_file <- paste0(fit_path, fit_run, "_mofa_enrichment.RData")
+
+# fit settings from the fit script (the refits reuse them)
+num_factors           <- 7
+spikeslab_weights     <- FALSE
+drop_factor_threshold <- 0.01
+convergence_mode      <- "fast"
+maxiter               <- 1000
+seed                  <- 404
+
+# enrichment settings from the fit script
+enrich_alpha <- 0.1
+min_set_size <- 10
+
+# covariates: samples x design columns, rownames = model sample names
+covar_design <- matrix(nrow = 0, ncol = 0)
+
+# feature rowData per view
+load(file = rowData_file)
+view_rowData <- list()
+
+# special features
+signature_features      <- c()
+force_retained_features <- c()
+derived_pattern         <- ""
+
+# readable set names per view
+set_labels <- list()
+
+# ID columns for the annotation research
+annotation_cols <- list()
+
+# Step 5 tables from the association script
+assoc_file     <- ""
+agreement_file <- ""
+
+# factor exclusion (protocol Pitfalls "Factor exclusion")
+# single-sample (factor vanishes without its |score| > cutoff sample) = hard flag, excluded automatically
+# any other flag (|score| > cutoff but survives, fragile, covariate-tracking) = excluded only after user approval: list here, record the ruling in project memory
+exclude_factors_user <- c()   # e.g. c(Factor4 = "user 2026-12-13: |score| flag, approved exclusion")
+
+# protocol cutoffs
+r2_cutoff          <- 1
+n_top              <- 25
+tail_cutoff        <- 0.5
+factorCor_cutoff   <- 0.5
+covar_cutoff       <- 0.5
+outlier_cutoff     <- 3
+stable_median      <- 0.8
+stable_p10         <- 0.6
+fragile_median     <- 0.5
+jaccard_cutoff     <- 0.5
+network_cutoff     <- 0.4
+strong_cutoff      <- 0.7
+n_seed_restarts    <- 3
+assoc_fdr          <- 0.05
+agreement_alpha    <- 0.05
+
+# refits: gated + cached
+run_refits <- params$run_refits
+```
+
+
+# Load Results
+```{r}
+mofa_model <- load_model(file = model_file)
+
+views   <- views_names(mofa_model)
+factors <- factors_names(mofa_model)
+samples <- samples_names(mofa_model)[[1]]
+
+factor_scores <- readRDS(file = scores_file)
+stopifnot("ERROR: the saved factor scores do not match the model" = isTRUE(all.equal(factor_scores, get_factors(object = mofa_model, factors = "all")[[1]])))
+stopifnot("ERROR: every view needs a rowData with a label col" = setequal(names(view_rowData), views))
+for (view in views) {
+  stopifnot("ERROR: a view's rowData does not cover its model features" = all(features_names(mofa_model)[[view]] %in% rownames(view_rowData[[view]])))
+  stopifnot("ERROR: a view's rowData has no label col" = "label" %in% colnames(view_rowData[[view]]))
+}
+
+# the model's input data (features x samples), needed for feature R2, modules and refits
+mofa_data <- list()
+for (view in views) mofa_data[[view]] <- get_data(object = mofa_model, views = view)[[view]][[1]]
+stopifnot("ERROR: the model was saved without its data (save_data = FALSE); refits and modules need it" = all(sapply(X = mofa_data, FUN = ncol) == length(samples)))
+
+if (nrow(covar_design) > 0) {
+  stopifnot("ERROR: covariate rows do not line up with the model samples" = identical(rownames(covar_design), samples))
+}
+
+# raw weights (features x factors per view), and per view x factor scaled to max |w| = 1
+mofa_weights <- get_weights(object = mofa_model, views = "all", factors = "all", scale = FALSE)
+weights_scaledPerFactor <- list()
+for (view in views) {
+  weights_scaledPerFactor[[view]] <- mofa_weights[[view]]
+  for (factor_name in factors) {
+    weights_scaledPerFactor[[view]][, factor_name] <- mofa_weights[[view]][, factor_name] / max(abs(mofa_weights[[view]][, factor_name]))
+  }
+}
+
+get_dimensions(mofa_model)
+```
+
+
+# Model Summary
+- Protocol step 1.
+
+## Convergence!
+- ELBO is only evaluated every `freqELBO` iterations; the NaNs in between are dropped.
+```{r}
+elbo_trace <- mofa_model@training_stats$elbo
+elbo_iter  <- which(!is.na(elbo_trace))
+res_elbo   <- data.frame(iteration = elbo_iter, elbo = elbo_trace[elbo_iter])
+
+n_iterations <- length(elbo_trace)
+c(iterations = n_iterations, maxiter = maxiter, hit_maxiter = n_iterations >= maxiter, elbo_decreases = sum(diff(res_elbo$elbo) < 0))
+
+ggplot(data = res_elbo[-1, ], mapping = aes(x = iteration, y = elbo)) +
+  geom_line() +
+  labs(title = paste0("ELBO Trace (first evaluation dropped for scale): ", model_label),
+       x     = "Iteration",
+       y     = "Evidence lower bound (ELBO)") +
+  theme_classic()
+
+# ggsave!
+ggsave(filename = paste0(plot_dir, prefix, "elbo_trace.png"), plot = get_last_plot(), width = 8, height = 5, dpi = 300)
+```
+
+## Variance Explained!
+- **shared**: ≥ 1 % in ≥ 2 views; **view-specific**: ≥ 1 % in one view; **minor**: < 1 % everywhere.
+```{r}
+mofa_r2 <- calculate_variance_explained(object = mofa_model)
+r2_mat  <- mofa_r2$r2_per_factor[[1]]
+
+round(x = r2_mat, digits = 2)
+round(x = mofa_r2$r2_total[[1]], digits = 2)
+
+res_factorClass <- data.frame(factor       = factors,
+                              views_active = NA,
+                              n_active     = NA,
+                              class        = NA,
+                              max_r2       = NA)
+for (i in seq_along(factors)) {
+  active_views <- views[r2_mat[factors[i], ] >= r2_cutoff]
+  res_factorClass$views_active[i] <- paste(active_views, collapse = ", ")
+  res_factorClass$n_active[i]     <- length(active_views)
+  res_factorClass$max_r2[i]       <- round(x = max(r2_mat[factors[i], ]), digits = 2)
+  res_factorClass$class[i]        <- "minor"
+  if (length(active_views) == 1) res_factorClass$class[i] <- "view-specific"
+  if (length(active_views) >= 2) res_factorClass$class[i] <- "shared"
+}
+res_factorClass
+
+res_r2 <- as.data.frame(as.table(r2_mat))
+colnames(res_r2) <- c("factor", "view", "r2")
+
+ggplot(data = res_r2, mapping = aes(x = view, y = factor, fill = r2)) +
+  geom_tile(colour = "white") +
+  geom_text(mapping = aes(label = round(x = r2, digits = 1))) +
+  scale_fill_gradient(low = "grey95", high = scales::muted("red")) +
+  scale_y_discrete(limits = rev(factors)) +
+  labs(title = paste0("Variance Explained per Factor and View: ", model_label),
+       x     = "View",
+       y     = "Factor",
+       fill  = "Variance explained (%)") +
+  theme_classic()
+
+# ggsave!
+ggsave(filename = paste0(plot_dir, prefix, "r2_perFactor_perView.png"), plot = get_last_plot(), width = 8, height = 6, dpi = 300)
+```
+
+## Factor Correlation!
+- MOFA factors are not forced orthogonal; |r| > `r factorCor_cutoff` = one axis possibly split in two.
+```{r}
+factor_cor <- cor(factor_scores)
+round(x = factor_cor, digits = 2)
+
+pair_index <- which(upper.tri(factor_cor) & abs(factor_cor) > factorCor_cutoff, arr.ind = TRUE)
+res_factorPairs <- data.frame(factor_a = factors[pair_index[, 1]],
+                              factor_b = factors[pair_index[, 2]],
+                              r        = round(x = factor_cor[pair_index], digits = 2))
+res_factorPairs
+```
+
+## Residual Covariate Check!
+- |r| > `r covar_cutoff` = the factor partly tracks a covariate despite any regression; flagged downstream.
+```{r}
+res_covar <- data.frame(factor = factors, max_abs_r = NA, covariate = NA, flag = FALSE)
+if (ncol(covar_design) > 0) {
+  factorCovar_cor <- cor(x = factor_scores, y = covar_design)
+  print(round(x = factorCovar_cor, digits = 2))
+  for (i in seq_along(factors)) {
+    res_covar$max_abs_r[i] <- round(x = max(abs(factorCovar_cor[factors[i], ])), digits = 2)
+    res_covar$covariate[i] <- colnames(covar_design)[which.max(abs(factorCovar_cor[factors[i], ]))]
+  }
+  res_covar$flag <- res_covar$max_abs_r > covar_cutoff
+} else {
+  message("no covariates configured: residual covariate check skipped")
+}
+res_covar
+```
+
+## Sample Level Shift Check!
+- Correlation of each factor with each sample's mean over all features of a view (data are per-feature centred). A high |r| = the factor follows overall sample level in that view (MOFA's own QC warning). For lipoprotein panels this can be biology (total particle load); for a proteomics panel it can be technical (e.g. one sample's global shift).
+```{r}
+res_levelShift <- data.frame(factor = factors)
+for (view in views) {
+  view_mean <- colMeans(mofa_data[[view]], na.rm = TRUE)
+  res_levelShift[[view]] <- round(x = cor(x = factor_scores[samples, ], y = view_mean[samples])[, 1], digits = 2)
+}
+res_levelShift
+```
+
+## Single Sample Check!
+- Factor scores are about standard normal. |score| > `r outlier_cutoff` = one sample may carry the factor; the leave-one-out refits (Step 2) tell whether the factor survives without it.
+```{r}
+res_outlier <- data.frame(factor = factors, max_abs_score = NA, sample = NA, n_beyond = NA, sd_score = NA)
+for (i in seq_along(factors)) {
+  res_outlier$max_abs_score[i] <- round(x = max(abs(factor_scores[, factors[i]])), digits = 2)
+  res_outlier$sample[i]        <- rownames(factor_scores)[which.max(abs(factor_scores[, factors[i]]))]
+  res_outlier$n_beyond[i]      <- sum(abs(factor_scores[, factors[i]]) > outlier_cutoff)
+  res_outlier$sd_score[i]      <- round(x = sd(factor_scores[, factors[i]]), digits = 2)
+}
+res_outlier$flag <- res_outlier$n_beyond > 0
+res_outlier
+
+res_scoresLong <- data.frame(sample = rep(x = rownames(factor_scores), times = length(factors)),
+                             factor = rep(x = factors, each = nrow(factor_scores)),
+                             score  = as.vector(factor_scores[, factors]))
+
+ggplot(data = res_scoresLong, mapping = aes(x = factor, y = score)) +
+  geom_hline(yintercept = c(-outlier_cutoff, outlier_cutoff), linetype = "dashed", colour = "grey60") +
+  geom_jitter(width = 0.15, height = 0) +
+  labs(title = paste0("Factor Scores per Sample (dashed = |score| ", outlier_cutoff, "): ", model_label),
+       x     = "Factor",
+       y     = "Factor score") +
+  theme_classic()
+
+# ggsave!
+ggsave(filename = paste0(plot_dir, prefix, "factor_scores.png"), plot = get_last_plot(), width = 8, height = 5, dpi = 300)
+```
+
+**Interpretation.** INTERP_STEP1: active factors and convergence; shared vs view-specific; dominant view; correlated factor pairs; covariate-tracking, level-shift and single-sample factors.
+
+
+# Factor Robustness
+- Protocol step 2. Leave-one-out refits (n ≤ 50), one refit per dropped view, `r n_seed_restarts` seed restarts, all with the fit script's settings. Each final factor is matched to the refit factor with the highest |r| of weights over the features both share.
+- **stable**: median ≥ `r stable_median` and 10th pct ≥ `r stable_p10`; **moderate**: median ≥ `r fragile_median`; **fragile**: below (LOO refits).
+- Runs only with `run_refits = TRUE` (needs the Python backend); cached refits are read back on every render.
+
+## Refits (gated)!
+```{r}
+refit_plan <- data.frame(refit     = c(paste0("loo_", samples), paste0("dropView_", views), paste0("seed_", seq_len(n_seed_restarts))),
+                         type      = c(rep(x = "leave-one-out", times = length(samples)), rep(x = "view drop", times = length(views)), rep(x = "seed restart", times = n_seed_restarts)),
+                         left_out  = c(samples, views, rep(x = NA, times = n_seed_restarts)),
+                         seed      = c(rep(x = seed, times = length(samples) + length(views)), seed + seq_len(n_seed_restarts)))
+refit_plan$file <- paste0(refit_dir, prefix, "refit_", refit_plan$refit, ".RDS")
+
+# "quick" = view drops + seed restarts + leave-one-out of the single-sample flagged samples only; "all" = every refit
+refit_plan$run_now <- TRUE
+if (params$refit_subset == "quick") refit_plan$run_now <- refit_plan$type != "leave-one-out" | refit_plan$left_out %in% res_outlier$sample[res_outlier$flag]
+table(refit_plan$type, refit_plan$run_now)
+table(refit_plan$type, file.exists(refit_plan$file))
+
+if (run_refits) {
+
+  for (i in seq_len(nrow(refit_plan))) {
+
+    if (file.exists(refit_plan$file[i]) || !refit_plan$run_now[i]) next
+
+    refit_views <- mofa_data
+    if (refit_plan$type[i] == "leave-one-out") {
+      for (view in views) refit_views[[view]] <- mofa_data[[view]][, colnames(mofa_data[[view]]) != refit_plan$left_out[i]]
+    }
+    if (refit_plan$type[i] == "view drop") {
+      refit_views[[refit_plan$left_out[i]]] <- NULL
+    }
+
+    refit_untrained <- create_mofa(data = refit_views)
+
+    refit_dataOpts  <- get_default_data_options(refit_untrained)
+    refit_modelOpts <- get_default_model_options(refit_untrained)
+    refit_modelOpts$num_factors       <- num_factors
+    refit_modelOpts$spikeslab_weights <- spikeslab_weights
+    refit_trainOpts <- get_default_training_options(refit_untrained)
+    refit_trainOpts$drop_factor_threshold <- drop_factor_threshold
+    refit_trainOpts$convergence_mode      <- convergence_mode
+    refit_trainOpts$maxiter               <- maxiter
+    refit_trainOpts$seed                  <- refit_plan$seed[i]
+
+    refit_untrained <- prepare_mofa(
+      object           = refit_untrained,
+      data_options     = refit_dataOpts,
+      model_options    = refit_modelOpts,
+      training_options = refit_trainOpts
+    )
+
+    refit_start <- Sys.time()
+    refit_model <- run_mofa(
+      object       = refit_untrained,
+      outfile      = tempfile(fileext = ".hdf5"),
+      save_data    = FALSE,
+      use_basilisk = TRUE
+    )
+
+    refit_elbo <- refit_model@training_stats$elbo
+    saveRDS(object = list(weights    = get_weights(object = refit_model, views = "all", factors = "all", scale = FALSE),
+                          scores     = get_factors(object = refit_model, factors = "all")[[1]],
+                          r2         = calculate_variance_explained(object = refit_model)$r2_per_factor[[1]],
+                          elbo       = tail(x = refit_elbo[!is.na(refit_elbo)], n = 1),
+                          iterations = length(refit_elbo),
+                          minutes    = as.numeric(difftime(Sys.time(), refit_start, units = "mins"))),
+            file = refit_plan$file[i])
+  }
+}
+
+refits_ready <- all(file.exists(refit_plan$file))
+refits_ready
+```
+
+## Factor Matching!
+- Weights concatenated over views; |r| over the features the final fit and the refit share. For view-drop refits, a factor that lived only in the dropped view cannot be matched (`factor_r2_left` < 1 %: expected loss).
+```{r}
+final_weightsAll <- do.call(what = rbind, args = mofa_weights)
+
+res_refitMatch <- data.frame()
+res_refitRuns  <- data.frame()
+for (i in seq_len(nrow(refit_plan))) {
+
+  if (!file.exists(refit_plan$file[i])) next
+  refit <- readRDS(file = refit_plan$file[i])
+
+  refit_weightsAll <- do.call(what = rbind, args = refit$weights)
+  shared_feats     <- intersect(rownames(final_weightsAll), rownames(refit_weightsAll))
+  match_cor        <- abs(cor(x = final_weightsAll[shared_feats, , drop = FALSE], y = refit_weightsAll[shared_feats, , drop = FALSE]))
+
+  res_refitRuns <- rbind(res_refitRuns, data.frame(refit      = refit_plan$refit[i],
+                                                   type       = refit_plan$type[i],
+                                                   n_factors  = ncol(refit_weightsAll),
+                                                   elbo       = refit$elbo,
+                                                   iterations = refit$iterations,
+                                                   minutes    = round(x = refit$minutes, digits = 1)))
+
+  for (factor_name in factors) {
+    factor_r2Left <- sum(r2_mat[factor_name, views %in% names(refit$weights)])
+    res_refitMatch <- rbind(res_refitMatch, data.frame(refit          = refit_plan$refit[i],
+                                                       type           = refit_plan$type[i],
+                                                       left_out       = refit_plan$left_out[i],
+                                                       factor         = factor_name,
+                                                       best_match     = colnames(match_cor)[which.max(match_cor[factor_name, ])],
+                                                       best_abs_r     = max(match_cor[factor_name, ]),
+                                                       factor_r2_left = round(x = factor_r2Left, digits = 2)))
+  }
+}
+
+if (nrow(res_refitRuns) > 0) {
+  print(table(res_refitRuns$type, res_refitRuns$n_factors))
+  print(summary(res_refitRuns$minutes))
+}
+```
+
+## Stability!
+```{r}
+res_stability <- data.frame(factor = factors, n_loo = 0, median_r = NA, p10_r = NA, min_r = NA, min_r_sample = NA, outlier_left_out_r = NA, n_loo_below_fragile = NA, stability = "not assessed")
+res_loo <- res_refitMatch[res_refitMatch$type == "leave-one-out", ]
+if (nrow(res_loo) > 0) {
+  for (i in seq_along(factors)) {
+    res1 <- res_loo[res_loo$factor == factors[i], ]
+    res_stability$n_loo[i]              <- nrow(res1)
+    res_stability$median_r[i]           <- round(x = median(res1$best_abs_r), digits = 2)
+    res_stability$p10_r[i]              <- round(x = quantile(x = res1$best_abs_r, probs = 0.1), digits = 2)
+    res_stability$min_r[i]              <- round(x = min(res1$best_abs_r), digits = 2)
+    res_stability$min_r_sample[i]       <- res1$left_out[which.min(res1$best_abs_r)]
+    res_stability$n_loo_below_fragile[i] <- sum(res1$best_abs_r < fragile_median)
+    outlier_row                         <- res1[res1$left_out == res_outlier$sample[i], ]
+    if (nrow(outlier_row) == 1) res_stability$outlier_left_out_r[i] <- round(x = outlier_row$best_abs_r, digits = 2)
+    res_stability$stability[i]          <- "fragile"
+    if (res_stability$median_r[i] >= fragile_median) res_stability$stability[i] <- "moderate"
+    if (res_stability$median_r[i] >= stable_median & res_stability$p10_r[i] >= stable_p10) res_stability$stability[i] <- "stable"
+    # bands need every leave-one-out refit; fewer = partial (the single-sample check still reads outlier_left_out_r)
+    if (res_stability$n_loo[i] < length(samples)) res_stability$stability[i] <- paste0("partial (", res_stability$n_loo[i], " of ", length(samples), " LOO)")
+    # protocol Step 1: the factor vanishes when its |score| > 3 sample is left out = single-sample axis; the median cannot see this (the other n - 1 drops change nothing)
+    if (res_outlier$flag[i] & isTRUE(res_stability$outlier_left_out_r[i] < fragile_median)) res_stability$stability[i] <- paste0("single-sample (vanishes without ", res_outlier$sample[i], ")")
+  }
+}
+if (!refits_ready) message("refits incomplete: ", sum(file.exists(refit_plan$file)), " of ", nrow(refit_plan), " cached. Render with run_refits = TRUE.")
+res_stability
+
+# view drop and seeds
+res_viewDrop <- data.frame()
+if (nrow(res_refitMatch) > 0) {
+  res_viewDrop <- res_refitMatch[res_refitMatch$type %in% c("view drop", "seed restart"), ]
+  res_viewDrop$best_abs_r    <- round(x = res_viewDrop$best_abs_r, digits = 2)
+  res_viewDrop$expected_loss <- res_viewDrop$factor_r2_left < r2_cutoff
+}
+res_viewDrop
+```
+
+## Factor Status!
+- Protocol Pitfalls "Factor exclusion". Single-sample = hard flag: excluded, no claims, not in the reader document. Other flags (|score| > cutoff but survives without the sample, fragile, covariate-tracking) stay in until the user approves an exclusion (`exclude_factors_user`).
+- Report this table to the user at the end of the run; write excluded factors and pending decisions to project memory (`concise-memory`).
+```{r}
+stopifnot("ERROR: exclude_factors_user names must be factors of this model" = all(names(exclude_factors_user) %in% factors))
+res_factorStatus <- data.frame(factor             = factors,
+                               status             = "kept",
+                               reason             = "",
+                               sample             = res_outlier$sample,
+                               max_abs_score      = res_outlier$max_abs_score,
+                               r2_per_view        = sapply(X = factors, FUN = function(f) paste0(views, " ", round(x = r2_mat[f, ], digits = 1), collapse = ", ")),
+                               outlier_left_out_r = res_stability$outlier_left_out_r,
+                               stability          = res_stability$stability)
+for (i in seq_along(factors)) {
+  pending <- c()
+  if (res_outlier$flag[i]) pending <- c(pending, paste0("|score| > ", outlier_cutoff, " (", res_outlier$sample[i], ")"))
+  if (res_stability$stability[i] == "fragile") pending <- c(pending, "fragile")
+  if (res_covar$flag[i]) pending <- c(pending, "covariate-tracking")
+  if (length(pending) > 0) {
+    res_factorStatus$status[i] <- "flagged, user decision pending"
+    res_factorStatus$reason[i] <- paste(pending, collapse = "; ")
+  }
+  if (factors[i] %in% names(exclude_factors_user)) {
+    res_factorStatus$status[i] <- "excluded (user-approved)"
+    res_factorStatus$reason[i] <- exclude_factors_user[[factors[i]]]
+  }
+  # hard flag last, so it always wins
+  if (startsWith(x = res_stability$stability[i], prefix = "single-sample")) {
+    res_factorStatus$status[i] <- "excluded (single-sample)"
+    res_factorStatus$reason[i] <- res_stability$stability[i]
+  }
+}
+rownames(res_factorStatus) <- NULL
+factor_excluded <- setNames(object = startsWith(x = res_factorStatus$status, prefix = "excluded"), nm = factors)
+knitr::kable(res_factorStatus, row.names = FALSE)
+write.csv(x = res_factorStatus, file = paste0(res_path, prefix, "factor_status.csv"), row.names = FALSE)
+```
+
+**Interpretation.** INTERP_STATUS: name each excluded factor (sample, why) and each pending flag; excluded factors get no biological reading anywhere in this document beyond this line.
+
+## Stability Heatmap!
+```{r, fig.width = 12, fig.height = 5}
+if (nrow(res_refitMatch) > 0) {
+
+  ggplot(data = res_refitMatch, mapping = aes(x = refit, y = factor, fill = best_abs_r)) +
+    geom_tile() +
+    scale_fill_gradient(low = "white", high = scales::muted("blue"), limits = c(0, 1)) +
+    scale_y_discrete(limits = rev(factors)) +
+    facet_grid(cols = vars(type), scales = "free_x", space = "free_x") +
+    labs(title = paste0("Best-match |r| of Weights, Final Factor vs Refit: ", model_label),
+         x     = "Refit",
+         y     = "Final factor",
+         fill  = "|Pearson r| (weights)") +
+    theme_classic() +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1, size = 6))
+
+  # ggsave!
+  ggsave(filename = paste0(plot_dir, prefix, "refit_stability.png"), plot = get_last_plot(), width = 12, height = 5, dpi = 300)
+}
+```
+
+**Interpretation.** INTERP_STEP2: stable / moderate / fragile factors; which samples break which factors; which shared factors survive every view drop; seed restarts identical or not.
+
+
+# Weights and Feature Reading
+- Protocol step 3. Only factor × view pairs with R² ≥ `r r2_cutoff` % are read; the rest carry no variance worth naming.
+- Weights scaled per factor × view (max |w| = 1). Positive weight = feature higher in samples with positive scores. Factor sign is arbitrary.
+- Coherence (protocol convention): share of the view's features with scaled |w| ≥ `r tail_cutoff`. ≤ 5 features = **sparse** (read features, not sets); > 20 % = **diffuse** (broad, flat spread; enrichment less meaningful); otherwise **coherent** (clear tail).
+
+## Active Factor x View Pairs!
+```{r}
+res_active <- res_r2[res_r2$r2 >= r2_cutoff, ]
+res_active$factor <- as.character(res_active$factor)
+res_active$view   <- as.character(res_active$view)
+res_active <- res_active[order(res_active$factor, res_active$view), ]
+rownames(res_active) <- NULL
+
+res_active$n_features  <- NA
+res_active$n_tail      <- NA
+res_active$n_tail_pos  <- NA
+res_active$n_tail_neg  <- NA
+res_active$share_tail  <- NA
+res_active$coherence   <- NA
+for (i in seq_len(nrow(res_active))) {
+  view_w <- weights_scaledPerFactor[[res_active$view[i]]][, res_active$factor[i]]
+  res_active$n_features[i] <- length(view_w)
+  res_active$n_tail[i]     <- sum(abs(view_w) >= tail_cutoff)
+  res_active$n_tail_pos[i] <- sum(view_w >= tail_cutoff)
+  res_active$n_tail_neg[i] <- sum(view_w <= -tail_cutoff)
+  res_active$share_tail[i] <- round(x = res_active$n_tail[i] / length(view_w), digits = 3)
+  res_active$coherence[i]  <- "coherent"
+  if (res_active$n_tail[i] <= 5) res_active$coherence[i] <- "sparse"
+  if (res_active$share_tail[i] > 0.2) res_active$coherence[i] <- "diffuse"
+}
+res_active
+```
+
+## Weight Distributions!
+```{r, fig.width = 12, fig.height = 8}
+res_weightsLong <- data.frame()
+for (i in seq_len(nrow(res_active))) {
+  res_weightsLong <- rbind(res_weightsLong, data.frame(pair   = paste0(res_active$factor[i], ": ", res_active$view[i]),
+                                                       weight = weights_scaledPerFactor[[res_active$view[i]]][, res_active$factor[i]]))
+}
+
+if (nrow(res_weightsLong) > 0) {
+
+  print(ggplot(data = res_weightsLong, mapping = aes(x = weight)) +
+          geom_histogram(bins = 50, fill = "grey60") +
+          geom_vline(xintercept = c(-tail_cutoff, tail_cutoff), linetype = "dashed", colour = scales::muted("red")) +
+          facet_wrap(facets = vars(pair), scales = "free_y") +
+          labs(title = paste0("Weight Distributions of Active Factor x View Pairs (R2 >= ", r2_cutoff, " %): ", model_label),
+               x     = "Weight (scaled per factor and view, max |w| = 1)",
+               y     = "Features (count)") +
+          theme_classic())
+
+  # ggsave!
+  ggsave(filename = paste0(plot_dir, prefix, "weight_distributions.png"), plot = get_last_plot(), width = 12, height = 8, dpi = 300)
+}
+```
+
+## Top Features!
+- Feature-level R²: share of the feature's variance explained by that factor alone. A large weight on a feature the factor barely explains is weak evidence.
+```{r}
+res_topFeatures <- data.frame()
+for (i in seq_len(nrow(res_active))) {
+  view        <- res_active$view[i]
+  factor_name <- res_active$factor[i]
+  view_w      <- weights_scaledPerFactor[[view]][, factor_name]
+  top_idx     <- order(abs(view_w), decreasing = TRUE)[seq_len(min(n_top, length(view_w)))]
+  top_feats   <- names(view_w)[top_idx]
+
+  # feature R2: 1 - residual SS / total SS for this factor alone, clipped at 0
+  view_y      <- mofa_data[[view]][top_feats, samples, drop = FALSE]
+  view_fit    <- outer(X = mofa_weights[[view]][top_feats, factor_name], Y = factor_scores[samples, factor_name])
+  feature_r2  <- pmax(1 - rowSums((view_y - view_fit)^2, na.rm = TRUE) / rowSums(view_y^2, na.rm = TRUE), 0)
+
+  res_topFeatures <- rbind(res_topFeatures, data.frame(factor         = factor_name,
+                                                       view           = view,
+                                                       rank           = seq_along(top_feats),
+                                                       feature        = top_feats,
+                                                       label          = view_rowData[[view]][top_feats, "label"],
+                                                       weight_scaled  = round(x = view_w[top_idx], digits = 3),
+                                                       feature_r2     = round(x = 100 * feature_r2, digits = 1),
+                                                       signature      = top_feats %in% signature_features,
+                                                       force_retained = top_feats %in% force_retained_features,
+                                                       derived        = derived_pattern != "" & grepl(pattern = derived_pattern, x = top_feats)))
+}
+rownames(res_topFeatures) <- NULL
+
+for (i in seq_len(nrow(res_active))) {
+  res1 <- res_topFeatures[res_topFeatures$factor == res_active$factor[i] & res_topFeatures$view == res_active$view[i], ]
+  cat("\n", res_active$factor[i], res_active$view[i], "(R2", round(x = res_active$r2[i], digits = 1), "%,", res_active$coherence[i], "):\n")
+  cat(paste0(res1$label[1:min(10, nrow(res1))], " (", res1$weight_scaled[1:min(10, nrow(res1))], ")", collapse = "; "), "\n")
+}
+```
+
+## Special Features!
+- Share of the top `r n_top` features per pair that are signatures, force-retained or derived. Signatures > 50 % = the factor restates the signature.
+```{r}
+res_special <- data.frame()
+for (i in seq_len(nrow(res_active))) {
+  res1 <- res_topFeatures[res_topFeatures$factor == res_active$factor[i] & res_topFeatures$view == res_active$view[i], ]
+  res_special <- rbind(res_special, data.frame(factor               = res_active$factor[i],
+                                               view                 = res_active$view[i],
+                                               share_signature      = round(x = mean(res1$signature), digits = 2),
+                                               share_force_retained = round(x = mean(res1$force_retained), digits = 2),
+                                               share_derived        = round(x = mean(res1$derived), digits = 2),
+                                               median_feature_r2    = median(res1$feature_r2)))
+}
+res_special$signature_dominant <- res_special$share_signature > 0.5
+res_special
+```
+
+**Interpretation.** INTERP_STEP3: per factor, the top features per active view in words (sign!), coherence class, feature R², special features.
+
+
+# Enrichment Reading
+- Protocol step 4. From the fit script's `run_enrichment` results (positive and negative weights separately).
+- Read only where the factor × view pair is active (R² ≥ `r r2_cutoff` %) and not sparse. Sets on inactive pairs are listed but marked "not read": `run_enrichment`'s test is scale-free, so it finds "significant" sets even in weights that explain nothing.
+- Themes: significant sets of one factor × run linked when the Jaccard of their measured members > `r jaccard_cutoff`; connected sets = one theme, named after its most significant set.
+- Sensitivity: `cor.adj.parametric` rerun (variance inflation from the mean within-set correlation). Sets that lose FDR < `r enrich_alpha` = "correlation-sensitive". MOFA2 1.20.2 pairs the VIF with df = n − 2 (samples), so the test is very conservative: losing a set means its signal rests on correlated members, not that it is an artefact.
+- Read only active, coherent pairs (protocol: enrich coherent factors only); sparse and diffuse pairs are listed as "not read".
+
+## Load and Coverage!
+```{r}
+enrichment_ready <- file.exists(enrichment_file)
+enrichment_ready
+
+enrich_runs <- c()
+if (enrichment_ready) {
+  enrich_env <- new.env()
+  load(file = enrichment_file, envir = enrich_env)
+  enrich_runs <- sort(ls(envir = enrich_env, pattern = "^res_.*_(positive|negative|all)$"))
+}
+enrich_runs
+
+res_coverage <- data.frame()
+for (run_name in enrich_runs) {
+  enrich_res <- get(x = run_name, envir = enrich_env)
+  run_view   <- sub(pattern = "^res_(.*)_(positive|negative|all)$", replacement = "\\1", x = run_name)
+  stopifnot("ERROR: an enrichment run's view is not a model view" = run_view %in% views)
+  res_coverage <- rbind(res_coverage, data.frame(run            = run_name,
+                                                 view           = run_view,
+                                                 n_view_feats   = length(features_names(mofa_model)[[run_view]]),
+                                                 n_sets         = nrow(enrich_res$feature.sets),
+                                                 n_feats_in_set = sum(colSums(enrich_res$feature.sets) > 0),
+                                                 coverage       = round(x = sum(colSums(enrich_res$feature.sets) > 0) / length(features_names(mofa_model)[[run_view]]), digits = 2)))
+}
+res_coverage
+```
+
+## Significant Sets!
+```{r}
+res_sigSets <- data.frame()
+for (run_name in enrich_runs) {
+
+  enrich_res <- get(x = run_name, envir = enrich_env)
+  run_view   <- sub(pattern = "^res_(.*)_(positive|negative|all)$", replacement = "\\1", x = run_name)
+  run_sign   <- sub(pattern = "^res_(.*)_(positive|negative|all)$", replacement = "\\2", x = run_name)
+
+  for (factor_name in colnames(enrich_res$pval.adj)) {
+
+    sig_ids <- rownames(enrich_res$pval.adj)[which(enrich_res$pval.adj[, factor_name] < enrich_alpha)]
+    if (length(sig_ids) == 0) next
+
+    # set labels (if/else: scalar test)
+    if (run_view %in% names(set_labels)) {
+      sig_labels <- unname(set_labels[[run_view]][sig_ids])
+    } else {
+      sig_labels <- sig_ids
+    }
+
+    # leading members: the set's measured members with the largest weights in the run's direction
+    view_w <- weights_scaledPerFactor[[run_view]][, factor_name]
+    if (run_sign == "negative") view_w <- -view_w
+    leading <- rep(x = NA, times = length(sig_ids))
+    for (j in seq_along(sig_ids)) {
+      set_members <- colnames(enrich_res$feature.sets)[enrich_res$feature.sets[sig_ids[j], ] == 1]
+      set_members <- set_members[order(view_w[set_members], decreasing = TRUE)][seq_len(min(5, length(set_members)))]
+      leading[j]  <- paste(view_rowData[[run_view]][set_members, "label"], collapse = "; ")
+    }
+
+    res_sigSets <- rbind(res_sigSets, data.frame(run       = run_name,
+                                                 view      = run_view,
+                                                 sign      = run_sign,
+                                                 factor    = factor_name,
+                                                 set       = sig_ids,
+                                                 set_label = sig_labels,
+                                                 n_members = rowSums(enrich_res$feature.sets[sig_ids, , drop = FALSE]),
+                                                 set_stat  = round(x = enrich_res$set.statistics[sig_ids, factor_name], digits = 3),
+                                                 p_adj     = signif(x = enrich_res$pval.adj[sig_ids, factor_name], digits = 3),
+                                                 leading   = leading))
+  }
+}
+rownames(res_sigSets) <- NULL
+
+# read status: active pair and not sparse
+if (nrow(res_sigSets) > 0) {
+  pair_key <- paste(res_active$factor, res_active$view)
+  res_sigSets$read_status <- "not read: R2 < cutoff"
+  res_sigSets$read_status[paste(res_sigSets$factor, res_sigSets$view) %in% pair_key] <- "read"
+  res_sigSets$read_status[paste(res_sigSets$factor, res_sigSets$view) %in% pair_key[res_active$coherence == "sparse"]] <- "not read: sparse weights"
+  res_sigSets$read_status[paste(res_sigSets$factor, res_sigSets$view) %in% pair_key[res_active$coherence == "diffuse"]] <- "not read: diffuse weights"
+  print(table(paste(res_sigSets$factor, res_sigSets$run), res_sigSets$read_status))
+}
+```
+
+## Themes!
+```{r}
+res_themes <- data.frame()
+if (nrow(res_sigSets) > 0) {
+  res_sigSets$theme <- NA
+  for (run_name in unique(res_sigSets$run)) {
+    enrich_res <- get(x = run_name, envir = enrich_env)
+    for (factor_name in unique(res_sigSets$factor[res_sigSets$run == run_name])) {
+
+      row_idx  <- which(res_sigSets$run == run_name & res_sigSets$factor == factor_name)
+      set_ids  <- res_sigSets$set[row_idx]
+      set_mat  <- enrich_res$feature.sets[set_ids, , drop = FALSE]
+      shared   <- set_mat %*% t(set_mat)
+      jaccard  <- shared / (outer(X = diag(shared), Y = diag(shared), FUN = "+") - shared)
+      set_graph <- graph_from_adjacency_matrix(adjmatrix = (jaccard > jaccard_cutoff) * 1, mode = "undirected", diag = FALSE)
+      set_comp  <- components(set_graph)$membership
+
+      for (comp_id in unique(set_comp)) {
+        comp_rows <- row_idx[set_comp == comp_id]
+        lead_row  <- comp_rows[which.min(res_sigSets$p_adj[comp_rows])]
+        res_sigSets$theme[comp_rows] <- res_sigSets$set_label[lead_row]
+        res_themes <- rbind(res_themes, data.frame(run         = run_name,
+                                                   factor      = factor_name,
+                                                   theme       = res_sigSets$set_label[lead_row],
+                                                   n_sets      = length(comp_rows),
+                                                   best_p_adj  = res_sigSets$p_adj[lead_row],
+                                                   set_stat    = res_sigSets$set_stat[lead_row],
+                                                   leading     = res_sigSets$leading[lead_row],
+                                                   read_status = res_sigSets$read_status[lead_row],
+                                                   other_sets  = paste(head(x = setdiff(res_sigSets$set_label[comp_rows], res_sigSets$set_label[lead_row]), n = 5), collapse = "; ")))
+      }
+    }
+  }
+  res_themes <- res_themes[order(res_themes$factor, res_themes$run, res_themes$best_p_adj), ]
+  rownames(res_themes) <- NULL
+  print(table(res_themes$factor, res_themes$read_status))
+  print(knitr::kable(res_themes[res_themes$read_status == "read", c("factor", "run", "theme", "n_sets", "best_p_adj", "set_stat", "leading")], row.names = FALSE))
+}
+```
+
+## Correlation-adjusted Sensitivity!
+- Rerun only for read factor × run pairs with significant sets.
+```{r}
+if (nrow(res_sigSets) > 0) {
+  res_sigSets$p_adj_corAdj <- NA
+  for (run_name in unique(res_sigSets$run[res_sigSets$read_status == "read"])) {
+
+    enrich_res  <- get(x = run_name, envir = enrich_env)
+    run_view    <- sub(pattern = "^res_(.*)_(positive|negative|all)$", replacement = "\\1", x = run_name)
+    run_sign    <- sub(pattern = "^res_(.*)_(positive|negative|all)$", replacement = "\\2", x = run_name)
+    run_factors <- unique(res_sigSets$factor[res_sigSets$run == run_name & res_sigSets$read_status == "read"])
+
+    set.seed(seed)
+    corAdj_res <- run_enrichment(
+      object           = mofa_model,
+      view             = run_view,
+      feature.sets     = enrich_res$feature.sets,
+      factors          = run_factors,
+      set.statistic    = "mean.diff",
+      statistical.test = "cor.adj.parametric",
+      sign             = run_sign,
+      min.size         = min_set_size,
+      alpha            = enrich_alpha,
+      verbose          = FALSE
+    )
+
+    for (factor_name in run_factors) {
+      row_idx <- which(res_sigSets$run == run_name & res_sigSets$factor == factor_name)
+      res_sigSets$p_adj_corAdj[row_idx] <- signif(x = corAdj_res$pval.adj[res_sigSets$set[row_idx], factor_name], digits = 3)
+    }
+  }
+  res_sigSets$corr_sensitive <- res_sigSets$read_status == "read" & !(res_sigSets$p_adj_corAdj < enrich_alpha)
+
+  res_themes$survives_corAdj <- NA
+  for (i in seq_len(nrow(res_themes))) {
+    theme_rows <- res_sigSets$run == res_themes$run[i] & res_sigSets$factor == res_themes$factor[i] & res_sigSets$theme == res_themes$theme[i]
+    res_themes$survives_corAdj[i] <- sum(res_sigSets$p_adj_corAdj[theme_rows] < enrich_alpha, na.rm = TRUE)
+  }
+  print(table(res_sigSets$factor[res_sigSets$read_status == "read"], res_sigSets$corr_sensitive[res_sigSets$read_status == "read"]))
+  print(knitr::kable(res_themes[res_themes$read_status == "read", c("factor", "run", "theme", "n_sets", "survives_corAdj", "best_p_adj")], row.names = FALSE))
+}
+```
+
+**Interpretation.** INTERP_STEP4: coverage; per factor and sign the themes that are read, which survive the correlation adjustment; sets found on inactive pairs (not read); non-biological sets as exposure/diet axes.
+
+
+# Cross-omic Modules
+- Protocol step 6. For each **shared** factor that is not fragile (all shared factors, marked, while the refits are missing): top `r n_top` features per active view by scaled |w|, raw Pearson r on the model's input data, edges |r| ≥ `r network_cutoff`, communities by edge betweenness, unlinked features as their own module.
+```{r}
+module_factors <- res_factorClass$factor[res_factorClass$class == "shared" & res_stability$stability[match(res_factorClass$factor, res_stability$factor)] != "fragile"]
+module_factors
+
+res_modules       <- data.frame()
+res_moduleEdges   <- data.frame()
+res_moduleSummary <- data.frame()
+res_strongPairs   <- data.frame()
+module_graphs     <- list()
+for (factor_name in module_factors) {
+
+  top_feats <- res_topFeatures$feature[res_topFeatures$factor == factor_name]
+  feat_view <- res_topFeatures$view[res_topFeatures$factor == factor_name]
+  names(feat_view) <- top_feats
+
+  X_top <- NULL
+  for (view in unique(feat_view)) X_top <- rbind(X_top, mofa_data[[view]][top_feats[feat_view == view], samples, drop = FALSE])
+  raw_cor <- cor(t(X_top), use = "pairwise.complete.obs")
+
+  pair_index <- which(upper.tri(raw_cor), arr.ind = TRUE)
+  res_pairs  <- data.frame(factor    = factor_name,
+                           feature_a = rownames(raw_cor)[pair_index[, 1]],
+                           feature_b = rownames(raw_cor)[pair_index[, 2]],
+                           view_a    = feat_view[rownames(raw_cor)[pair_index[, 1]]],
+                           view_b    = feat_view[rownames(raw_cor)[pair_index[, 2]]],
+                           r         = raw_cor[pair_index])
+  res_pairs$cross_view <- res_pairs$view_a != res_pairs$view_b
+  res_edges <- res_pairs[abs(res_pairs$r) >= network_cutoff, ]
+
+  res_modules1 <- data.frame(factor = factor_name, feature = top_feats, view = feat_view, label = NA, module = paste0(factor_name, "_unlinked"))
+  for (view in unique(feat_view)) res_modules1$label[feat_view == view] <- view_rowData[[view]][top_feats[feat_view == view], "label"]
+
+  if (nrow(res_edges) > 0) {
+    feat_graph <- graph_from_data_frame(d = res_edges[, c("feature_a", "feature_b", "r", "cross_view")], directed = FALSE)
+    set.seed(seed)
+    feat_communities <- cluster_edge_betweenness(graph = feat_graph, weights = NULL)
+    res_modules1$module[match(V(feat_graph)$name, res_modules1$feature)] <- paste0(factor_name, "_M", membership(feat_communities))
+    V(feat_graph)$view   <- feat_view[V(feat_graph)$name]
+    V(feat_graph)$label  <- res_modules1$label[match(V(feat_graph)$name, res_modules1$feature)]
+    V(feat_graph)$module <- res_modules1$module[match(V(feat_graph)$name, res_modules1$feature)]
+    module_graphs[[factor_name]] <- feat_graph
+  }
+
+  for (module in sort(unique(res_modules1$module[!endsWith(x = res_modules1$module, suffix = "_unlinked")]))) {
+    module_feats <- res_modules1$feature[res_modules1$module == module]
+    module_edges <- res_edges[res_edges$feature_a %in% module_feats & res_edges$feature_b %in% module_feats, ]
+    cross_edges  <- module_edges[module_edges$cross_view, ]
+    strongest    <- cross_edges[which.max(abs(cross_edges$r)), ]
+    strongest_text <- "none"
+    if (nrow(cross_edges) > 0) strongest_text <- paste0(res_modules1$label[res_modules1$feature == strongest$feature_a[1]], " - ", res_modules1$label[res_modules1$feature == strongest$feature_b[1]], " (r ", round(x = strongest$r[1], digits = 2), ")")
+    res_moduleSummary <- rbind(res_moduleSummary, data.frame(factor               = factor_name,
+                                                             module               = module,
+                                                             n_features           = length(module_feats),
+                                                             views                = paste(sort(unique(feat_view[module_feats])), collapse = ", "),
+                                                             n_edges              = nrow(module_edges),
+                                                             n_cross_edges        = nrow(cross_edges),
+                                                             mean_abs_r           = round(x = mean(abs(module_edges$r)), digits = 2),
+                                                             strongest_cross_edge = strongest_text,
+                                                             members              = paste(res_modules1$label[res_modules1$module == module], collapse = "; ")))
+  }
+
+  res_modules     <- rbind(res_modules, res_modules1)
+  res_moduleEdges <- rbind(res_moduleEdges, res_edges)
+  res_strongPairs <- rbind(res_strongPairs, res_pairs[res_pairs$cross_view & abs(res_pairs$r) >= strong_cutoff, ])
+}
+rownames(res_modules) <- NULL
+
+if (nrow(res_moduleSummary) > 0) {
+  res_moduleSummary$cross_omic <- grepl(pattern = ",", x = res_moduleSummary$views)
+  # edge-betweenness singletons are counted, not printed
+  print(table(factor = res_moduleSummary$factor, singleton = res_moduleSummary$n_features == 1))
+  print(res_moduleSummary[res_moduleSummary$n_features > 1, c("factor", "module", "n_features", "views", "n_edges", "n_cross_edges", "mean_abs_r", "strongest_cross_edge")])
+}
+c(cross_view_pairs_strong = nrow(res_strongPairs))
+```
+
+## Module Networks!
+```{r, fig.width = 14, fig.height = 10}
+for (factor_name in names(module_graphs)) {
+
+  feat_graph <- module_graphs[[factor_name]]
+  E(feat_graph)$sign <- ifelse(test = E(feat_graph)$r > 0, yes = "positive", no = "negative")
+
+  set.seed(seed)
+  print(ggraph(graph = feat_graph, layout = "fr") +
+          geom_edge_link(mapping = aes(colour = sign, width = abs(r)), alpha = 0.4) +
+          scale_edge_width(range = c(0.2, 2)) +
+          scale_edge_colour_manual(values = c(positive = scales::muted("red"), negative = scales::muted("blue"))) +
+          geom_node_point(mapping = aes(colour = view), size = 4) +
+          geom_node_text(mapping = aes(label = paste0(label, " [", sub(pattern = "^.*_", replacement = "", x = module), "]")), size = 2.5, repel = TRUE, max.overlaps = 60) +
+          labs(title       = paste0("Top-feature Correlation Network (|r| >= ", network_cutoff, "), ", factor_name, ": ", model_label),
+               colour      = "View",
+               edge_colour = "Correlation sign",
+               edge_width  = "|Pearson r|") +
+          theme_void())
+
+  # ggsave!
+  ggsave(filename = paste0(plot_dir, prefix, "module_network_", factor_name, ".png"), plot = get_last_plot(), width = 14, height = 10, dpi = 300)
+}
+```
+
+**Interpretation.** INTERP_STEP6: per shared factor, the modules spanning ≥ 2 views, their strongest cross-view edges, and the |r| ≥ `r strong_cutoff` pairs.
+
+
+# Factor x External Variables (from the association script)
+- Protocol step 5 runs in its own script; read here for Steps 7-8.
+```{r}
+assoc_ready     <- assoc_file != "" && file.exists(assoc_file)
+agreement_ready <- agreement_file != "" && file.exists(agreement_file)
+c(assoc_ready = assoc_ready, agreement_ready = agreement_ready)
+
+res_assoc     <- NULL
+res_agreement <- NULL
+res_assocSummary <- data.frame(factor = factors, fdr_hits = "not run", n_sets_with_hits = NA, agreement = "not run", agreement_p = NA, rating = "not run")
+if (assoc_ready) {
+  res_assoc <- read.csv(file = assoc_file)
+  stopifnot("ERROR: the association table needs cols replicate_set, test_block, factor, variable, rho, fdr" = all(c("replicate_set", "test_block", "factor", "variable", "rho", "fdr") %in% colnames(res_assoc)))
+  replicate_sets <- sort(unique(res_assoc$replicate_set))
+  for (i in seq_along(factors)) {
+    hit_text <- c()
+    n_sets   <- 0
+    for (replicate_set in replicate_sets) {
+      # factor rows only (factor x phenotype and factor x score); %in% keeps NA factor rows out
+      hits     <- res_assoc$variable[res_assoc$replicate_set == replicate_set & res_assoc$factor %in% factors[i] & res_assoc$fdr < assoc_fdr]
+      hit_text <- c(hit_text, paste0(replicate_set, " ", length(hits)))
+      n_sets   <- n_sets + (length(hits) > 0)
+    }
+    res_assocSummary$fdr_hits[i]         <- paste(hit_text, collapse = " / ")
+    res_assocSummary$n_sets_with_hits[i] <- n_sets
+  }
+}
+if (agreement_ready) {
+  res_agreement <- read.csv(file = agreement_file)
+  stopifnot("ERROR: the agreement table needs cols factor, rho_cor, p_null" = all(c("factor", "rho_cor", "p_null") %in% colnames(res_agreement)))
+  res_assocSummary$agreement_p <- res_agreement$p_null[match(factors, res_agreement$factor)]
+  res_assocSummary$agreement   <- paste0("rho cor ", round(x = res_agreement$rho_cor[match(factors, res_agreement$factor)], digits = 2), ", null p ", signif(x = res_assocSummary$agreement_p, digits = 2))
+}
+
+# protocol Step 8 band: both sets + beyond null / one set / none
+if (assoc_ready) {
+  for (i in seq_along(factors)) {
+    res_assocSummary$rating[i] <- "none"
+    if (res_assocSummary$n_sets_with_hits[i] >= 1) res_assocSummary$rating[i] <- "one set"
+    if (res_assocSummary$n_sets_with_hits[i] >= 2 & isTRUE(res_assocSummary$agreement_p[i] < agreement_alpha)) res_assocSummary$rating[i] <- "both sets + beyond null"
+    # no rows for a kept factor = not tested (check the association script), not "none"
+    if (!factors[i] %in% res_assoc$factor) {
+      res_assocSummary$fdr_hits[i] <- "not tested"
+      res_assocSummary$rating[i]   <- "not tested"
+    }
+    # excluded factors (Factor Status): no claims, whatever the association script did
+    if (factor_excluded[factors[i]]) {
+      res_assocSummary$fdr_hits[i] <- "not tested (excluded)"
+      res_assocSummary$rating[i]   <- "excluded"
+    }
+  }
+}
+res_assocSummary
+```
+
+
+# Biological Annotation
+- Protocol step 7 (= DIABLO protocol steps 6a-6d, 7). Feature list: top features of the factors passing the confidence floor (not excluded in Factor Status, not minor), plus the leading members of read enrichment themes. Runs once `info/<prefix>feature_annotation_curated.csv` exists; grading once `info/<prefix>module_connections_curated.csv` exists.
+- Grades: **A** direct; **B** adjacent (≤ 2 steps up/downstream); **C** shared context; **D** loose; **U** unknown.
+
+## Annotation Input!
+```{r}
+# floor = not excluded (Factor Status) and not minor; pending flags stay in until the user approves an exclusion
+floor_factors <- res_factorClass$factor[!factor_excluded[res_factorClass$factor] & res_factorClass$class != "minor"]
+floor_factors
+
+res_annotationInput <- res_topFeatures[res_topFeatures$factor %in% floor_factors, c("factor", "view", "rank", "feature", "label", "weight_scaled", "feature_r2")]
+res_annotationInput$module <- res_modules$module[match(paste(res_annotationInput$factor, res_annotationInput$feature), paste(res_modules$factor, res_modules$feature))]
+res_annotationInput$themes <- NA
+for (i in seq_len(nrow(res_themes))) {
+  if (res_themes$read_status[i] != "read") next
+  theme_leading <- strsplit(x = res_themes$leading[i], split = "; ", fixed = TRUE)[[1]]
+  hit_rows      <- which(res_annotationInput$factor == res_themes$factor[i] & res_annotationInput$label %in% theme_leading)
+  for (hit_row in hit_rows) {
+    res_annotationInput$themes[hit_row] <- paste(na.omit(c(res_annotationInput$themes[hit_row], res_themes$theme[i])), collapse = " | ")
+  }
+}
+res_annotationInput$ids <- ""
+for (view in names(annotation_cols)) {
+  view_rows <- which(res_annotationInput$view == view)
+  for (col in annotation_cols[[view]]) {
+    res_annotationInput$ids[view_rows] <- paste0(res_annotationInput$ids[view_rows], col, "=", view_rowData[[view]][res_annotationInput$feature[view_rows], col], "; ")
+  }
+}
+table(res_annotationInput$factor, res_annotationInput$view)
+
+write.csv(x = res_annotationInput, file = paste0(res_path, prefix, "features_for_annotation.csv"), row.names = FALSE)
+```
+
+## Curated Annotation!
+```{r}
+annotation_file   <- paste0(info_path, prefix, "feature_annotation_curated.csv")
+connections_file  <- paste0(info_path, prefix, "module_connections_curated.csv")
+annotation_ready  <- file.exists(annotation_file)
+connections_ready <- annotation_ready & file.exists(connections_file)
+c(annotation_ready = annotation_ready, connections_ready = connections_ready)
+
+# placeholders so the summary and the RDS work at every stage
+res_annotation  <- NULL
+res_groupPairs  <- NULL
+res_connections <- NULL
+res_gradedEdges <- NULL
+res_looseGroups <- NULL
+
+if (annotation_ready) {
+  res_annotation <- read.csv(file = annotation_file, check.names = FALSE)
+  stopifnot("ERROR: the curated annotation does not cover exactly the annotation input features" = setequal(res_annotation$feature, unique(res_annotationInput$feature)))
+  stopifnot("ERROR: a feature has no functional group (unknown/poorly characterised is allowed)" = !anyNA(res_annotation$functional_group) & all(res_annotation$functional_group != ""))
+  print(table(res_annotation$functional_group))
+} else {
+  message("no curated annotation yet: run the research agents on ", prefix, "features_for_annotation.csv (protocol step 7)")
+}
+```
+
+## Grading Inputs!
+- Functional-group pairs correlated across views inside one module (floor factors only).
+```{r, eval = annotation_ready}
+res_gradeInput <- res_moduleEdges[res_moduleEdges$cross_view & res_moduleEdges$factor %in% floor_factors, ]
+res_gradeInput$module_a <- res_modules$module[match(paste(res_gradeInput$factor, res_gradeInput$feature_a), paste(res_modules$factor, res_modules$feature))]
+res_gradeInput$module_b <- res_modules$module[match(paste(res_gradeInput$factor, res_gradeInput$feature_b), paste(res_modules$factor, res_modules$feature))]
+res_gradeInput <- res_gradeInput[res_gradeInput$module_a == res_gradeInput$module_b, ]
+res_gradeInput$module  <- res_gradeInput$module_a
+res_gradeInput$group_a <- res_annotation$functional_group[match(res_gradeInput$feature_a, res_annotation$feature)]
+res_gradeInput$group_b <- res_annotation$functional_group[match(res_gradeInput$feature_b, res_annotation$feature)]
+res_gradeInput$pair <- ifelse(test = res_gradeInput$group_a < res_gradeInput$group_b,
+                              yes  = paste(res_gradeInput$group_a, res_gradeInput$group_b, sep = " || "),
+                              no   = paste(res_gradeInput$group_b, res_gradeInput$group_a, sep = " || "))
+
+res_groupPairs <- unique(res_gradeInput[, c("module", "pair")])
+res_groupPairs$n_edges   <- NA
+res_groupPairs$max_abs_r <- NA
+res_groupPairs$examples  <- NA
+for (i in seq_len(nrow(res_groupPairs))) {
+  res1 <- res_gradeInput[res_gradeInput$module == res_groupPairs$module[i] & res_gradeInput$pair == res_groupPairs$pair[i], ]
+  res1 <- res1[order(-abs(res1$r)), ]
+  res_groupPairs$n_edges[i]   <- nrow(res1)
+  res_groupPairs$max_abs_r[i] <- round(x = max(abs(res1$r)), digits = 2)
+  res2 <- res1[seq_len(min(4, nrow(res1))), ]
+  res_groupPairs$examples[i]  <- paste0(res2$feature_a, " ~ ", res2$feature_b, " (r ", round(x = res2$r, digits = 2), ")", collapse = "; ")
+}
+nrow(res_groupPairs)
+write.csv(x = res_groupPairs, file = paste0(res_path, prefix, "grading_input_group_pairs.csv"), row.names = FALSE)
+```
+
+## Graded Links!
+```{r, eval = connections_ready}
+res_connections <- read.csv(file = connections_file, check.names = FALSE)
+grade_levels <- c("A", "B", "C", "D", "U")
+stopifnot("ERROR: a connection has a grade outside A/B/C/D/U" = all(res_connections$grade %in% grade_levels))
+
+res_gradedEdges <- res_gradeInput
+res_gradedEdges$grade <- NA
+for (i in seq_len(nrow(res_gradedEdges))) {
+  hit <- which(res_connections$module == res_gradedEdges$module[i] &
+               ((res_connections$item_a == res_gradedEdges$group_a[i] & res_connections$item_b == res_gradedEdges$group_b[i]) |
+                (res_connections$item_a == res_gradedEdges$group_b[i] & res_connections$item_b == res_gradedEdges$group_a[i])))
+  if (length(hit) > 0) res_gradedEdges$grade[i] <- res_connections$grade[hit[1]]
+}
+stopifnot("ERROR: a cross-view module edge has no grade. The connections file is missing a group pair" = !anyNA(res_gradedEdges$grade))
+
+# a feature-level grade (item_a / item_b = feature labels) overrides the group grade for that one edge: the group grade rests on other members
+res_gradedEdges$grade_level <- "group"
+if ("level" %in% colnames(res_connections)) {
+  feature_conn <- res_connections[res_connections$level == "feature", ]
+  label_a <- res_modules$label[match(paste(res_gradedEdges$factor, res_gradedEdges$feature_a), paste(res_modules$factor, res_modules$feature))]
+  label_b <- res_modules$label[match(paste(res_gradedEdges$factor, res_gradedEdges$feature_b), paste(res_modules$factor, res_modules$feature))]
+  for (i in seq_len(nrow(feature_conn))) {
+    hit <- which(res_gradedEdges$module == feature_conn$module[i] &
+                 ((label_a == feature_conn$item_a[i] & label_b == feature_conn$item_b[i]) | (label_a == feature_conn$item_b[i] & label_b == feature_conn$item_a[i])))
+    res_gradedEdges$grade[hit]       <- feature_conn$grade[i]
+    res_gradedEdges$grade_level[hit] <- "feature"
+  }
+  print(table(grade_level = res_gradedEdges$grade_level))
+}
+res_gradedEdges$grade <- factor(res_gradedEdges$grade, levels = grade_levels)
+table(res_gradedEdges$factor, res_gradedEdges$grade)
+
+res_looseGroups <- res_connections[res_connections$grade %in% c("D", "U"), ]
+knitr::kable(res_looseGroups, row.names = FALSE)
+write.csv(x = res_gradedEdges, file = paste0(res_path, prefix, "graded_edges.csv"), row.names = FALSE)
+```
+
+**Interpretation.** INTERP_STEP7: documented chains (A/B) per factor; factor-theme ↔ external variable links.
+
+
+# Loose or Unknown Connections
+- The experiment's results, not discarded: D/U links, factors with no coherent biology, associations whose factor has no documented link to the variable.
+
+**Interpretation.** INTERP_LOOSE: list them; technical explanations named as possibilities, not conclusions.
+
+
+# Confidence Summary
+- Protocol step 8. Bands are protocol conventions, not published thresholds.
+```{r}
+res_confidence <- data.frame()
+for (i in seq_along(factors)) {
+
+  factor_name <- factors[i]
+  factor_r2   <- r2_mat[factor_name, ]
+
+  # variance
+  rating_variance <- "weak"
+  if (sum(factor_r2 >= r2_cutoff) >= 1) rating_variance <- "moderate"
+  if (sum(factor_r2 >= 5) >= 2) rating_variance <- "strong"
+
+  # robustness
+  rating_robust <- res_stability$stability[i]
+
+  # artefact checks
+  n_flags <- sum(res_covar$flag[i], res_outlier$flag[i])
+  rating_artefact <- c("both clean", "one flagged", "both flagged")[n_flags + 1]
+
+  # coherence
+  factor_active <- res_active[res_active$factor == factor_name, ]
+  rating_coherence <- "diffuse"
+  if (any(factor_active$coherence == "coherent")) rating_coherence <- "coherent"
+  if (nrow(res_themes) > 0 && "survives_corAdj" %in% colnames(res_themes)) {
+    if (any(res_themes$factor == factor_name & res_themes$read_status == "read" & res_themes$survives_corAdj > 0, na.rm = TRUE) & rating_coherence == "coherent") rating_coherence <- "coherent + surviving"
+  }
+  if (nrow(factor_active) > 0 && all(factor_active$coherence == "sparse")) rating_coherence <- "sparse"
+  if (nrow(factor_active) == 0) rating_coherence <- "no active view"
+
+  # biology
+  rating_bio <- "not graded"
+  if (connections_ready) {
+    factor_edges <- res_gradedEdges[res_gradedEdges$factor == factor_name, ]
+    if (nrow(factor_edges) > 0) {
+      ab_share   <- mean(factor_edges$grade %in% c("A", "B"))
+      rating_bio <- "mostly D-U"
+      if (any(factor_edges$grade %in% c("A", "B", "C"))) rating_bio <- "some A-C"
+      if (ab_share >= 0.3) rating_bio <- ">= 30 % A/B"
+    }
+  }
+  if (factor_excluded[factor_name]) rating_bio <- "excluded"
+
+  res_confidence <- rbind(res_confidence, data.frame(factor        = factor_name,
+                                                     status        = res_factorStatus$status[i],
+                                                     class         = res_factorClass$class[i],
+                                                     variance      = paste0(rating_variance, " (", paste0(views, " ", round(x = factor_r2, digits = 1), collapse = ", "), ")"),
+                                                     robustness    = paste0(rating_robust, " (median |r| ", res_stability$median_r[i], ")"),
+                                                     not_artefact  = paste0(rating_artefact, " (covar |r| ", res_covar$max_abs_r[i], ", max |score| ", res_outlier$max_abs_score[i], ")"),
+                                                     coherence     = rating_coherence,
+                                                     biology       = rating_bio,
+                                                     external      = paste0(res_assocSummary$rating[i], " (FDR hits ", res_assocSummary$fdr_hits[i], "; ", res_assocSummary$agreement[i], ")")))
+}
+knitr::kable(res_confidence, row.names = FALSE)
+write.csv(x = res_confidence, file = paste0(res_path, prefix, "confidence_summary.csv"), row.names = FALSE)
+```
+
+**Overall.** INTERP_OVERALL: two or three sentences per kept factor, then one for the model. Excluded factors: one line each (sample, why), no biological reading.
+
+
+# Save All!
+- One RDS = source of truth; CSVs are shareable copies.
+```{r}
+write_rds(x = list(factor_class    = res_factorClass,
+                   r2              = res_r2,
+                   factor_pairs    = res_factorPairs,
+                   covariates      = res_covar,
+                   level_shift     = res_levelShift,
+                   outliers        = res_outlier,
+                   refit_runs      = res_refitRuns,
+                   refit_match     = res_refitMatch,
+                   stability       = res_stability,
+                   factor_status   = res_factorStatus,
+                   view_drop       = res_viewDrop,
+                   active_pairs    = res_active,
+                   top_features    = res_topFeatures,
+                   special         = res_special,
+                   coverage        = res_coverage,
+                   sig_sets        = res_sigSets,
+                   themes          = res_themes,
+                   modules         = res_modules,
+                   module_edges    = res_moduleEdges,
+                   module_summary  = res_moduleSummary,
+                   strong_pairs    = res_strongPairs,
+                   assoc_summary   = res_assocSummary,
+                   annotation      = res_annotation,
+                   group_pairs     = res_groupPairs,
+                   connections     = res_connections,
+                   graded_edges    = res_gradedEdges,
+                   loose_groups    = res_looseGroups,
+                   confidence      = res_confidence),
+          file = paste0(res_path, prefix, "results_tables.RDS"))
+
+write.csv(x = res_topFeatures, file = paste0(res_path, prefix, "top_features.csv"), row.names = FALSE)
+write.csv(x = res_sigSets, file = paste0(res_path, prefix, "enrichment_sigSets_read.csv"), row.names = FALSE)
+write.csv(x = res_themes, file = paste0(res_path, prefix, "enrichment_themes.csv"), row.names = FALSE)
+write.csv(x = res_moduleSummary, file = paste0(res_path, prefix, "module_summary.csv"), row.names = FALSE)
+```
+
+
+# References {.unnumbered}
+
+- Argelaguet R, et al. Multi-Omics Factor Analysis—a framework for unsupervised integration of multi-omics data sets. *Mol Syst Biol*. 2018;14:e8124. doi:10.15252/msb.20178124
+- Argelaguet R, et al. MOFA+: a statistical framework for comprehensive integration of multi-modal single-cell data. *Genome Biol*. 2020;21:111. doi:10.1186/s13059-020-02015-1
+- Frost HR, et al. Principal component gene set enrichment (PCGSE). *BioData Min*. 2015;8:25. doi:10.1186/s13040-015-0059-z
+
+
+# Session info {.unnumbered}
+```{r}
+sessionInfo()
+```

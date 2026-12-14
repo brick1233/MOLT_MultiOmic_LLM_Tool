@@ -1,0 +1,24 @@
+# Directories kept (empty .keep placeholder), contents never pushed
+# Raw de-identified data — never to git (CLAUDE.md Scope)
+input_data/**
+!input_data/**/
+!input_data/.keep
+!input_data/internal_data/.keep
+
+# Session plans (may hold project/study detail)
+.claude/plans/**
+!.claude/plans/.keep
+
+# Removed memory atoms (graveyard incl. hub import)
+multi-omic-brain/graveyard_memory/**
+!multi-omic-brain/graveyard_memory/.keep
+
+# Project memory: patient-level IDs + results — local only
+multi-omic-brain/memory/projects/**
+
+# Local junk
+.DS_Store
+.Rhistory
+.Rproj.user/
+.cc-writes/
+.claude/scheduled_tasks.lock

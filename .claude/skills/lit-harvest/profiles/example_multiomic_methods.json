@@ -1,0 +1,34 @@
+{
+  "name": "multiomic_methods",
+  "_note": "Example profile (multi-omic LLM tool, 2026-12-11). Copy to <project>/literature/harvest_profile.json and adapt. Paths relative to project root.",
+  "memory_root": "multi-omic-brain/memory",
+  "atom_root": "multi-omic-brain/memory/methods",
+  "index": "multi-omic-brain/memory/MEMORY.md",
+  "index_link_prefix": "methods",
+  "graveyard_root": "multi-omic-brain/graveyard_memory",
+  "readonly_memory": ["multi-omic-brain/memory/style", "multi-omic-brain/memory/stats", "multi-omic-brain/memory/domain"],
+  "memory_skill": "concise-memory",
+  "literature_dir": "literature/summaries",
+  "pdf_store": "literature/pdfs",
+  "further_reading": "literature/further_reading.md",
+  "atom_types": ["stat-fact", "general-fact"],
+  "atom_kinds": {
+    "use_case": "A - which question it answers, when to pick it, alternatives",
+    "implementation": "C - ordered steps, exact calls/args/defaults, **Modifiable:** decision points, failure modes",
+    "framework": "B - model/objective, assumptions, tuning, strengths, limits"
+  },
+  "goals": "A = method selection; B = user understanding (what the method does, strengths, weaknesses); C (PRIORITY) = R deployment: ordered steps, exact calls/args/defaults, user-modifiable decision points, failure modes.",
+  "scope": "Bulk clinical cohorts of ~100s samples; proteomics, metabolomics, transcriptomics, PRS; R-deployable methods matter most. Single-cell-only or Python-only detail gets at most a brief pointer. Applied papers: transferable workflow decisions only, not study findings.",
+  "verify": {
+    "language": "R",
+    "run": "Rscript <scratch>/<name>.R",
+    "how": "packageVersion('pkg'); print(formals(pkg::fun)); tiny toy run for behaviour claims",
+    "lib_note": "tool R 4.5.2, user library = first entry of .libPaths(); no network installs from sandbox"
+  },
+  "style_examples": [
+    "multi-omic-brain/memory/methods/multiblock_pls/sgcca_implementation.md",
+    "multi-omic-brain/memory/methods/multiblock_pls/sgcca_use_case.md"
+  ],
+  "core_items": ["DIABLO", "MOFA/MOFA2", "MCIA", "sGCCA/RGCCA", "PCA/PLS/PLS-DA family", "SIDA", "blockForest", "random forest", "stacking/stacked elastic net", "priority-Lasso/IPF-Lasso", "CoxBoost", "SNF", "NEMO", "netDx", "mixKernel", "intNMF", "JIVE", "iCluster", "COSMOS/MOON", "decoupleR", "multiGSEA", "limma"],
+  "paperpile_folders": ["MultiOmics_Methods", "MultiOmics_ClaudeRequest"]
+}

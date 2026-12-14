@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Rscript *)",
+      "Read(//tmp/**)",
+      "Read(//private/tmp/**)",
+      "Edit(//tmp/**)",
+      "Edit(//private/tmp/**)"
+    ],
+    "deny": [
+      "Edit(./.claude/memory/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/**)",
+      "Skill(brain)",
+      "Skill(brain-builder)",
+      "Skill(analyzr)",
+      "Skill(analyssst)",
+      "Agent(project-claude-fixer)"
+    ],
+    "additionalDirectories": [
+      "/tmp",
+      "/private/tmp"
+    ]
+  },
+  "claudeMdExcludes": [
+    "**/DS_Projects/*/CLAUDE.md",
+    "**/DS_Projects/*/.claude/CLAUDE.md",
+    "**/DS_Projects/*/.claude/CLAUDE.local.md"
+  ],
+  "autoMemoryEnabled": false,
+  "plansDirectory": "./.claude/plans",
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": false,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "allowWrite": ["/tmp", "/private/tmp"],
+      "denyRead": ["~/"],
+      "allowRead": ["./", "~/Library/R", "~/.claude"]
+    },
+    "network": { "allowedDomains": [], "strictAllowlist": true }
+  }
+}
