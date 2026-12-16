@@ -6,7 +6,7 @@
 -   `analyses/` — analysis projects + `INDEX.md`.
 -   `literature/` — Paperpile papers. `summaries/` = one `<citekey>.md` per source; `pdfs/` = full texts. Root: `README.md` (source list), `further_reading.md`, `harvest_profile.json`.
 -   `multi-omic-brain/memory/` — tool memory; entry `MEMORY.md`. `methods/` = literature-derived methods atoms; `projects/<project>/` = memory from one analysis project (results, project decisions), own `MEMORY.md`; `style/` = user code/figure/prose style + working preferences; `stats/` = general statistical conventions (non-literature); `domain/` = data-platform + input-bundle conventions. Removed atoms → `multi-omic-brain/graveyard_memory/` (never loaded).
--   `protocols/` — reusable analysis protocols (e.g. `diablo_interpretation_protocol.md`); runbook + status inside each.
+    -   `multi-omic-brain/protocols/` — reusable analysis protocols + Rmd templates (e.g. `diablo_interpretation_protocol.md`); runbook + status inside each. Brain top level, not under `memory/`.
 -   `multiomic_tool_architecture_plan.md` — deployment-stage reference, not spec.
 
 ## Analysis projects

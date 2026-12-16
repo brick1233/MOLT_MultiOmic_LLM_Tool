@@ -1,11 +1,11 @@
 # MOLT — Multi-Omic LLM Tool
 
-A Claude Code workspace for choosing, building and interpreting multi-omic integration analyses in R (DIABLO, MOFA2, sGCCA, limma, multiGSEA, COSMOS/MOON, …). The LLM works from a curated, source-linked methods memory, not from recall. Last updated 2026-12-13.
+A Claude Code workspace for choosing, building and interpreting multi-omic integration analyses in R (DIABLO, MOFA2, sGCCA, limma, multiGSEA, COSMOS/MOON, …). The LLM works from a curated, source-linked methods memory, not from recall. Last updated 2026-12-16.
 
 ## Layout
 - `.claude/` — `CLAUDE.md` (operating rules), `settings.json` (permissions, sandbox), `skills/` (one folder per skill)
 - `multi-omic-brain/memory/` — tool memory; entry `MEMORY.md`. `methods/` = literature-derived atoms (use case → implementation → framework per method); `stats/`, `domain/`, `style/` = statistical, data-platform and coding/figure/prose conventions
-- `protocols/` — project-agnostic runbooks + Rmd templates (DIABLO, MOFA interpretation; anchor synthesis)
+- `multi-omic-brain/protocols/` — project-agnostic runbooks + Rmd templates (DIABLO, MOFA interpretation; anchor synthesis)
 - `literature/` — source papers (`pdfs/`), summaries (`summaries/`), source list, further reading, harvest profile
 - `analyses/` — analysis projects (`INDEX.md`); created via the `touch` skill
 - `input_data/` — local data bundles; **not included**

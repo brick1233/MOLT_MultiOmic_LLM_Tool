@@ -5,9 +5,9 @@ metadata:
   type: stat-fact
 ---
 
-Runbook (steps, inputs, file-gated stages, output columns, grading table, agent briefs) → `protocols/diablo_interpretation_protocol.md`; decisions + read thresholds → [[diablo_interpretation_protocol]]. This atom = template setup + lessons beyond the runbook.
+Runbook (steps, inputs, file-gated stages, output columns, grading table, agent briefs) → `multi-omic-brain/protocols/diablo_interpretation_protocol.md`; decisions + read thresholds → [[diablo_interpretation_protocol]]. This atom = template setup + lessons beyond the runbook.
 
-**Setup:** copy `protocols/diablo_interpretation_template.Rmd` → `<version_dir>/analysis/<NN>_interp<final_run>_<name>.Rmd`, NN = next free number (name prefix guarded; output → `res_<NN>/`). Edit only YAML params (`version_dir`, `interp_run`, `final_run`, `sister_runs`), `Project Config!` chunk (outcome_label, folds/dist/seed = final script's, signature_features, annotation_rowData + annotation_cols per block, derived_pattern), Step 0 prose, `INTERP_*`. Frame first: final run + why, sister runs = checks not competitors; unclear → ask user. Inputs in `<version_dir>/results/res_<run>/` (runbook step 4); ncomp ≥ 2; sister runs same samples, same order. Stages gated on curated CSVs in `info/` (runbook step 8).
+**Setup:** copy `multi-omic-brain/protocols/diablo_interpretation_template.Rmd` → `<version_dir>/analysis/<NN>_interp<final_run>_<name>.Rmd`, NN = next free number (name prefix guarded; output → `res_<NN>/`). Edit only YAML params (`version_dir`, `interp_run`, `final_run`, `sister_runs`), `Project Config!` chunk (outcome_label, folds/dist/seed = final script's, signature_features, annotation_rowData + annotation_cols per block, derived_pattern), Step 0 prose, `INTERP_*`. Frame first: final run + why, sister runs = checks not competitors; unclear → ask user. Inputs in `<version_dir>/results/res_<run>/` (runbook step 4); ncomp ≥ 2; sister runs same samples, same order. Stages gated on curated CSVs in `info/` (runbook step 8).
 
 **Template specifics:** permutation null refits with fixed keepX, `perm_nrepeat` 2, cached (null optimistic); stability = `perf()$features$stable` mean over repeats, absent = 0; sister comps matched by max |r| of consensus scores over common blocks, Jaccard on `feature_id`, sign agreement sign-corrected; single-block modules list their top-3 sub-cutoff cross-block partners.
 
@@ -27,4 +27,4 @@ Runbook (steps, inputs, file-gated stages, output columns, grading table, agent 
 **How to apply:** new DIABLO result → runbook + this atom; render `Rscript /private/tmp/<script>.R` (rmarkdown::render, params); stopped agent (e.g. safeguard flag) → report to user, offer manual grading, never do its work; check genetic-score coding with user before reading signs.
 <!-- improve: your shorthand or trigger condition -->
 
-**Source:** `protocols/diablo_interpretation_protocol.md` v1.3, `protocols/diablo_interpretation_template.Rmd`, `protocols/anchor_synthesis_protocol.md` (tested 2026-12-13); internal DIABLO project (reference interpretation run); internal anchor project (MOFA reuse, anchor mode)
+**Source:** `multi-omic-brain/protocols/diablo_interpretation_protocol.md` v1.3, `multi-omic-brain/protocols/diablo_interpretation_template.Rmd`, `multi-omic-brain/protocols/anchor_synthesis_protocol.md` (tested 2026-12-13); internal DIABLO project (reference interpretation run); internal anchor project (MOFA reuse, anchor mode)

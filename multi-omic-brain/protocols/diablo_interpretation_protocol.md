@@ -1,6 +1,6 @@
 # DIABLO Results Interpretation Protocol
 
-Version 1.3 (2026-12-13; interpretation script gets its own number, no `_1` sub-number). Project-agnostic. **Pipeline: `protocols/diablo_interpretation_template.Rmd`** (copy per project; Runbook step 4). Project-specific runs, numbers and file mappings live in project memory (`multi-omic-brain/memory/projects/<project>/`), never here.
+Version 1.3 (2026-12-13; interpretation script gets its own number, no `_1` sub-number). Project-agnostic. **Pipeline: `multi-omic-brain/protocols/diablo_interpretation_template.Rmd`** (copy per project; Runbook step 4). Project-specific runs, numbers and file mappings live in project memory (`multi-omic-brain/memory/projects/<project>/`), never here.
 
 ## Status
 
@@ -24,7 +24,7 @@ Follow in order. Each step names its output. Stop and ask the user where marked.
 1.  **Read context.** The project README, the project memory (`multi-omic-brain/memory/projects/<project>/MEMORY.md`), the final DIABLO script, and this protocol. Methods atoms: `diablo_result_interpretation`, `diablo_implementation`, `multiomics_integration_limitations`.
 2.  **Fix the frame (Step 0).** Name the final run and its sister runs, and why the final run is final. **Ask the user if unclear.** Record the outcome, design weight, covariate handling, label-derived features and error-reading rules.
 3.  **Check the inputs exist** (table above) for the final run and each sister run. Missing perf → re-run with the final script's exact settings; never change them.
-4.  **Copy the template** `protocols/diablo_interpretation_template.Rmd` to `<version_dir>/analysis/<NN>_interp<final_run>_<final-script-name>.Rmd`, NN = next free script number in the version. The name must start with `<NN>_interp<final_run>`: the knit hook names the output dir `res_<NN>` after it, and a guard checks it. Edit only:
+4.  **Copy the template** `multi-omic-brain/protocols/diablo_interpretation_template.Rmd` to `<version_dir>/analysis/<NN>_interp<final_run>_<final-script-name>.Rmd`, NN = next free script number in the version. The name must start with `<NN>_interp<final_run>`: the knit hook names the output dir `res_<NN>` after it, and a guard checks it. Edit only:
     -   the YAML `title` / `subtitle` / `author` (EDIT placeholders; the user names the author) and `params` (`version_dir`, `interp_run` = NN, `final_run`, `sister_runs`);
     -   the `Project Config` chunk: outcome label, CV settings, signatures, annotation rowData + ID columns, derived-feature pattern. Load the input bundle there if annotation is needed;
     -   the `Question and Decisions` prose;
@@ -85,6 +85,8 @@ It does not re-fit or re-tune the model. It does not run formal enrichment (ORA/
 -   Correlation is not regulation. A cross-block link says the features co-vary in these samples. It does not say one drives the other.
 -   Every biological claim carries a source (database entry URL or literature DOI/PMID). No source → grade U.
 -   Error rates from `tune` + `perf` on the same data without an outer hold-out are optimistic. Say so wherever an error rate is quoted.
+-   **Near-significant results get attention.** The 0.05 cutoff is a convention, not a boundary in the data. A result with nominal p < 0.05 AND 0.05 ≤ adjusted p < 0.10 (e.g. 0.051) = "near-significant": report the exact adjusted p, name it in the results and the summary as a possible signal, and give it the same robustness checks as a hit (rank rerun, leverage, direction agreement with other arms). Never call it significant and never count it among the hits; label it separately in tables and plots. Same for interaction or set-level tests. Memory: `stat_near_significance_attention`.
+-   **Clear nulls inform too.** A test far from significance (large p, effect near 0, tight interval) does not prove no effect, but it points to an axis that is likely unrelated or not clearly affected. Say so as a hypothesis ("looks unrelated here; a small effect cannot be ruled out"), not as absence.
 
 ## Required inputs
 
@@ -229,7 +231,7 @@ Use parallel agents, one message, scoped narrowly. Each gets: the list of featur
 
 Suggested split: one agent per omic block (proteins, split by comp if > 40; metabolites + lipoproteins; genetic scores), run in parallel. Then one **connector** agent that receives the modules, the per-feature annotation and the cross-block group pairs, and searches specifically for up/downstream chains between them. Study-built signatures are not web-researched; they are annotated from the study's own definition.
 
-Anchor mode (one anchor feature, no modules; `protocols/anchor_synthesis_protocol.md`): the connector grades the anchor × each functional group, one row per group, with `module` = `item_a` = anchor and `item_b` = group; same columns, A–U scale and spot-check.
+Anchor mode (one anchor feature, no modules; `multi-omic-brain/protocols/anchor_synthesis_protocol.md`): the connector grades the anchor × each functional group, one row per group, with `module` = `item_a` = anchor and `item_b` = group; same columns, A–U scale and spot-check.
 
 The orchestrator then: spot-checks ≥ 20 % of URLs (and every A grade), resolves conflicts between agents (stronger documented grade wins, with both sources kept), and writes the curated CSVs.
 

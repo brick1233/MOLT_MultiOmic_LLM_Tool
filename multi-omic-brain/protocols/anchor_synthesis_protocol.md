@@ -22,14 +22,15 @@ Version 0.1 (2026-12-13). Project-agnostic. Synthesises several methods run on o
     c.  Axis agreement: supervised component scores vs factor scores (Spearman, BH).
     Zero top-list overlap with profile agreement = same direction, different representatives of correlated blocks — not disagreement.
 5.  **Pre-specified hypothesis sets** (from the anchor's literature) read separately from data-driven hits.
-6.  **Annotation + anchor-mode link grading.** `protocols/diablo_interpretation_protocol.md` Steps 6–7, anchor mode: connector grades anchor × each functional group (one row per group, `module` = `item_a` = anchor, `item_b` = group), A–U scale, spot-check every A. Coverage guard on every feature a downstream doc displays.
+6.  **Annotation + anchor-mode link grading.** `multi-omic-brain/protocols/diablo_interpretation_protocol.md` Steps 6–7, anchor mode: connector grades anchor × each functional group (one row per group, `module` = `item_a` = anchor, `item_b` = group), A–U scale, spot-check every A. Coverage guard on every feature a downstream doc displays.
 7.  **Documents.** Reviewer doc (synthesis Rmd: decisions, every table, caveats) + reader doc (next script number; sections = the questions: do methods agree? what moves with the anchor? how much is known biology?) per `feedback_interpretation_two_docs`. Review both with `work-reviewer`.
 
 ## Pitfalls
 
 -   No top-list overlap ≠ disagreement (sparse methods pick different members of correlated blocks) → Step 4b.
 -   Anchor leverage: check the anchor for single-sample leverage (|z|, rank rerun) before reading hit counts; label rank-robust features (Step 3).
--   **Outliers are not removed on data alone.** A sample is removed only when a technical reason is evident (assay failure, QC flag, handling error documented) and the user decides the sample was bad. Extreme values, high leverage or a factor carried by one sample → report, keep the sample. Record the user's ruling in project memory; once kept, do not re-raise it.
+-   **Outliers are not removed on data alone.** A sample is removed only when a technical reason is evident (assay failure, QC flag, handling error documented) and the user decides the sample was bad. Extreme values, high leverage or a factor carried by one sample → report, keep the sample. Record the user's ruling in project memory; once kept, do not re-raise it. The reader doc states the kept sample once (why extreme, reason kept, which results depend on it).
 -   Exogenous and pre-analytical signals in hits: features from outside the body's own metabolism (medication, diet, supplements, microbiome products) or from sample handling (intracellular proteins released by cell lysis or activation, e.g. platelet/leukocyte content) → confounder check (exposure covariate, handling time, cell counts) before reading as biology.
 -   Enrichment-only shifts: a class can move by set enrichment while per-feature rho ≈ 0; say so.
+-   Near-significant results (nominal p < 0.05 AND 0.05 ≤ adjusted p < 0.10) in any arm, interaction or genetic-score test: report in the reviewer doc and the reader doc as possible signals with the exact adjusted p and their robustness checks; kept out of hit counts and tiers. Clear nulls (pre-specified sets, genetic scores, interactions far from significance) are reported as likely unrelated axes, not as proven absence. Rules: `multi-omic-brain/protocols/diablo_interpretation_protocol.md` Language rules.
 -   Duplicate display names (several assays per protein) → disambiguate with the table label.

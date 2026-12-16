@@ -10,9 +10,9 @@ This directory is the whole tool. Rules, skills and memory live inside it; nothi
 -   `input_data/` — cleaned, de-identified assays. Readable; scripts usually already have the loading block — use it, don't rebuild it.
 -   No project data → test the tool on mixOmics `breast.TCGA` (`library(mixOmics); data(breast.TCGA)`): TCGA breast cancer miRNA, mRNA, protein blocks, PAM50 `subtype` outcome, `data.train` / `data.test` split (test has no protein block). Loads from the package; never copied into `input_data/`.
 -   `analyses/` — one dir per analysis project + `INDEX.md`. Layout, naming, README/INDEX conventions → `CLAUDE.local.md`. New project → `touch` skill only.
--   `protocols/` — project-agnostic runbooks + templates: no project names, IDs, numbers or paths; project facts → `multi-omic-brain/memory/projects/<project>/` (`style/workflow/rule_protocols_project_agnostic`).
+-   `multi-omic-brain/protocols/` — project-agnostic runbooks + templates: no project names, IDs, numbers or paths; project facts → `multi-omic-brain/memory/projects/<project>/` (`style/workflow/rule_protocols_project_agnostic`).
 -   `literature/` — papers fed in (Paperpile) as source for memory extraction.
--   Raw data (`input_data/`) never goes to git or any cloud/external service. Tool currently local, not a git repo; if it becomes one, gitignore `input_data/` first. Scripts, results and memory may be committed, to the private GitHub repo only.
+-   Raw data (`input_data/`) never goes to version control or any cloud/external service. Tool is self-contained: copy the directory and it runs; how each user stores or shares it is up to them.
 
 ## Code and edits
 

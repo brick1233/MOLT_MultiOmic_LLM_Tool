@@ -26,7 +26,7 @@ editor_options:
 ---
 
 <!--
-TEMPLATE — protocols/mofa_interpretation_template.Rmd (protocol: protocols/mofa_interpretation_protocol.md).
+TEMPLATE — multi-omic-brain/protocols/mofa_interpretation_template.Rmd (protocol: multi-omic-brain/protocols/mofa_interpretation_protocol.md).
 To use: copy to <version_dir>/analysis/<NN>_interp<fit_run>_<fit script name>.Rmd (NN = next free script number; set params interp_run = NN).
 Edit ONLY: the YAML title/subtitle/author (EDIT placeholders, no default person) and params, the "Project Config!" chunk, the "Question and Decisions" prose, and the INTERP placeholders.
 Inputs in <version_dir>/results/res_<fit_run>/ (names set in the config chunk):
@@ -89,7 +89,7 @@ if (!is.null(knitr::current_input())) {
 
 # Study information
 
-This script reads the MOFA2 fit of script `r fit_run` and interprets it, following `./protocols/mofa_interpretation_protocol.md`. It does not change the fitted model; the refits in Step 2 are checks, never model selection.
+This script reads the MOFA2 fit of script `r fit_run` and interprets it, following `./multi-omic-brain/protocols/mofa_interpretation_protocol.md`. It does not change the fitted model; the refits in Step 2 are checks, never model selection.
 
 - Every result here is **the experiment's result**. Associations are reported whether or not known biology explains them.
 - A factor is an axis of omic co-variation in these samples, not a pathway, a cell type or an outcome. Biological labels are interpretations.

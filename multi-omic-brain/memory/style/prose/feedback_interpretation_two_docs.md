@@ -17,7 +17,7 @@ Reader-doc figures and tables:
 - Count/tier tables: plain-language `What it means` column per row + caption saying read order.
 - Data-source column = platform (SomaScan, Metabolon, Nightingale, Genetic risk score), not data type.
 
-Script naming for interp docs → `CLAUDE.local.md`. Method-specific runbooks: `protocols/diablo_interpretation_protocol.md`, `protocols/mofa_interpretation_protocol.md`. Multi-method synthesis reader doc: sections = the questions; agreement figures per `protocols/anchor_synthesis_protocol.md`.
+Script naming for interp docs → `CLAUDE.local.md`. Method-specific runbooks: `multi-omic-brain/protocols/diablo_interpretation_protocol.md`, `multi-omic-brain/protocols/mofa_interpretation_protocol.md`. Multi-method synthesis reader doc: sections = the questions; agreement figures per `multi-omic-brain/protocols/anchor_synthesis_protocol.md`.
 
 **Why:** methods-heavy HTML suits a collaborator or LLM, but take-home results drown (user, 2026-12-13). Uncaptioned facet plots and bare count tables were not intuitive to a reader; long titles were cut off (user review of the first DIABLO reader doc, 2026-12-13).
 <!-- improve: add your own language or context here -->

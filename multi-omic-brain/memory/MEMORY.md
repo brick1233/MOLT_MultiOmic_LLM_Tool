@@ -222,6 +222,7 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [TRADEtools bivariate reference](stats/reference_tradetools_bivariate.md) — noise-corrected cross-study effect correlation; signal fraction, permutation p, quirks
 - [Cross-platform scores not interchangeable](stats/stat_cross_platform_scores_not_interchangeable.md) — same-construct scores on 2 platforms r ≈ 0.3; report concordance
 - [Log back-transform and mean](stats/stat_log_backtransform_and_mean.md) — back-transform before Δ; geometric mean default; "Change in" not Δ
+- [Near-significance attention](stats/stat_near_significance_attention.md) — nominal p<0.05 + adj p 0.05–0.10 = possible signal, never a hit; clear nulls = likely unrelated
 
 ## domain
 
@@ -296,8 +297,8 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [Hand-off scratchpad](style/workflow/pitfall_handoff_state_scratchpad_numbers.md) — scratch dies with session; hand-off numbers recomputed from disk
 - [Shell/env gotchas](style/workflow/pitfall_shell_and_python_env_gotchas.md) — zshrc not sourced, Rmd knit env, cloud-share rename scramble, masked dplyr verbs, checksum paths, false completion
 - [SLURM chunked array](style/workflow/strategy_slurm_chunked_array.md) — self-contained bundle, per-iteration seeds, chunked resumable arrays, single-thread BLAS, login-node merge
-- [Protocols project-agnostic](style/workflow/rule_protocols_project_agnostic.md) — no project names/IDs/numbers/host paths/default author in protocols/; units = samples; project facts → projects/
-- [Settled rulings](style/workflow/feedback_settled_rulings_not_reraised.md) — kept sample = never relitigated; reader docs silent
+- [Protocols project-agnostic](style/workflow/rule_protocols_project_agnostic.md) — no project names/IDs/numbers/host paths/default author in multi-omic-brain/protocols/; units = samples; project facts → projects/
+- [Settled rulings](style/workflow/feedback_settled_rulings_not_reraised.md) — kept sample = never relitigated; reader docs state it + reason kept
 
 ## projects
 None yet — `touch` adds one line per new project (`projects/<project>/MEMORY.md`).

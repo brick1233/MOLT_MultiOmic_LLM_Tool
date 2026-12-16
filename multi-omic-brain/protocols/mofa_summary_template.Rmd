@@ -27,7 +27,7 @@ editor_options:
 ---
 
 <!--
-MOFA reader-doc template (protocols/mofa_interpretation_protocol.md, Step 9). The reviewer record is the interpretation script <interp_run>_interp<fit_run>_*.Rmd.
+MOFA reader-doc template (multi-omic-brain/protocols/mofa_interpretation_protocol.md, Step 9). The reviewer record is the interpretation script <interp_run>_interp<fit_run>_*.Rmd.
 To use: copy to <version_dir>/analysis/<NN>_interp<interp_run>_<short name>_summary.Rmd (NN = next free script number; params summary_run = NN).
 Edit ONLY: the YAML title/subtitle/author (EDIT placeholders, no default person) and params, the "Project Config!" chunk, and the SUMMARY_* prose placeholders.
 Reads saved results only, never refits: the fit (res_<fit_run>), the interpretation tables (res_<interp_run>/<interp_run>_results_tables.RDS),
@@ -129,6 +129,8 @@ set_label      <- "EDIT replicate set"
 
 # cutoffs reused from the interpretation script
 assoc_fdr  <- 0.05
+# near-significant band (nominal p < 0.05 and 0.05 <= adjusted p < 0.10): reported as a possible signal, never counted as a hit
+near_sig_fdr <- 0.10
 n_top_plot <- 10
 ```
 
@@ -362,6 +364,7 @@ if (assoc_ready) {
   res_assoc <- res_assoc[res_assoc$test_block == "factor x phenotype" & res_assoc$factor %in% kept_factors, ]
   res_assoc$result <- "not significant"
   res_assoc$result[res_assoc$p_param < 0.05] <- "nominal (p < 0.05)"
+  res_assoc$result[res_assoc$p_param < 0.05 & res_assoc$fdr < near_sig_fdr] <- "near-significant (adjusted p < 0.10)"
   res_assoc$result[res_assoc$fdr < assoc_fdr] <- "significant after correction"
   res_assoc$axis <- factor(paste0(res_assoc$factor, ": ", factor_nicknames[res_assoc$factor]), levels = paste0(kept_factors, ": ", factor_nicknames[kept_factors]))
 
@@ -376,19 +379,20 @@ if (assoc_ready) {
                                                          `Tests (axis x measure)`           = sum(set_rows),
                                                          `Nominal (p < 0.05)`               = sum(res_assoc$p_param[set_rows] < 0.05),
                                                          `Expected by chance`               = round(x = 0.05 * sum(set_rows)),
+                                                         `Near-significant (adj. p < 0.10)` = sum(res_assoc$p_param[set_rows] < 0.05 & res_assoc$fdr[set_rows] >= assoc_fdr & res_assoc$fdr[set_rows] < near_sig_fdr),
                                                          `Significant after correction`     = sum(res_assoc$fdr[set_rows] < assoc_fdr),
                                                          check.names                        = FALSE))
   }
 }
 
-cap_rho <- paste0("Each dot is one axis against one of the ", variable_label, ", in one ", set_label, ". The y-value is the rank correlation (Spearman rho): 1 = the measure rises perfectly with the axis score, 0 = no relation. Dashed lines = the size a correlation needs to reach p < 0.05 at this sample size. Correction = for the number of tests in that ", set_label, " (Benjamini-Hochberg).")
+cap_rho <- paste0("Each dot is one axis against one of the ", variable_label, ", in one ", set_label, ". The y-value is the rank correlation (Spearman rho): 1 = the measure rises perfectly with the axis score, 0 = no relation. Dashed lines = the size a correlation needs to reach p < 0.05 at this sample size. Correction = for the number of tests in that ", set_label, " (Benjamini-Hochberg). Orange = p < 0.05 before correction; light blue = p < 0.05 before correction with adjusted p 0.05–0.10 (near-significant: a possible signal, not a hit); dark blue = significant after correction.")
 ```
 
 ```{r assoc-rho, eval = assoc_ready, fig.width = 12, fig.height = 5, fig.cap = cap_rho}
 ggplot(data = res_assoc, mapping = aes(x = axis, y = rho, colour = result)) +
   geom_hline(yintercept = c(-rho_boundary, rho_boundary), linetype = 2, colour = "grey50") +
   geom_point(size = 1.8, alpha = 0.8, position = position_jitter(width = 0.25, seed = 404)) +
-  scale_colour_manual(values = c("not significant" = "grey70", "nominal (p < 0.05)" = "darkorange", "significant after correction" = "maroon4")) +
+  scale_colour_manual(values = c("not significant" = "grey70", "nominal (p < 0.05)" = "#E69F00", "near-significant (adjusted p < 0.10)" = "#56B4E9", "significant after correction" = "#0072B2")) +
   facet_wrap(facets = ~ replicate_set, ncol = 1) +
   theme_classic(base_size = 12) +
   theme(axis.text.x = element_text(angle = 20, hjust = 1)) +
@@ -432,7 +436,7 @@ ggplot(data = res_agreement, mapping = aes(y = axis)) +
 ggsave(filename = paste0(plot_dir, prefix, "set_agreement.png"), plot = get_last_plot(), width = 8, height = 4, dpi = 600)
 ```
 
-SUMMARY_ASSOCIATION: the plain answer first (does any axis track the external variables after correction, in any replicate set?); nominal counts against chance (`<summary_run>_assoc_counts.csv`); whether the sets agree beyond the shuffles; the strongest single pairs and why they are or are not trusted; what this sample size can and cannot detect.
+SUMMARY_ASSOCIATION: the plain answer first (does any axis track the external variables after correction, in any replicate set?); near-significant pairs (nominal p < 0.05 and adjusted p 0.05–0.10) named as possible signals with the exact adjusted p, not as hits; clear nulls named as likely unrelated, not as proven absence; nominal counts against chance (`<summary_run>_assoc_counts.csv`); whether the sets agree beyond the shuffles; the strongest single pairs and why they are or are not trusted; what this sample size can and cannot detect.
 
 
 # Biology, Ranked by Evidence

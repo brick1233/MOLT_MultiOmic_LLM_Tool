@@ -1,6 +1,6 @@
 # MOFA Results Interpretation Protocol
 
-Version 0.5 (2026-12-13; Step 9 reader document + `protocols/mofa_summary_template.Rmd`; downstream exclusion of single-sample factors; Factor Status table, single-sample = hard flag, other flags need user approval, excluded factors absent from the reader document). Project-agnostic. Sister of `protocols/diablo_interpretation_protocol.md`; its Steps 6–7 (annotation, link grading, agent briefs) are reused here as MOFA Step 7, not repeated. **Pipeline templates: `protocols/mofa_interpretation_template.Rmd`** (reviewer record, Steps 0–4, 6–8; Step 5 read from the association script's tables) and **`protocols/mofa_summary_template.Rmd`** (reader document, Step 9). Project-specific runs, numbers and file mappings live in project memory (`multi-omic-brain/memory/projects/<project>/`), never here.
+Version 0.5 (2026-12-13; Step 9 reader document + `multi-omic-brain/protocols/mofa_summary_template.Rmd`; downstream exclusion of single-sample factors; Factor Status table, single-sample = hard flag, other flags need user approval, excluded factors absent from the reader document). Project-agnostic. Sister of `multi-omic-brain/protocols/diablo_interpretation_protocol.md`; its Steps 6–7 (annotation, link grading, agent briefs) are reused here as MOFA Step 7, not repeated. **Pipeline templates: `multi-omic-brain/protocols/mofa_interpretation_template.Rmd`** (reviewer record, Steps 0–4, 6–8; Step 5 read from the association script's tables) and **`multi-omic-brain/protocols/mofa_summary_template.Rmd`** (reader document, Step 9). Project-specific runs, numbers and file mappings live in project memory (`multi-omic-brain/memory/projects/<project>/`), never here.
 
 ## Status
 
@@ -27,7 +27,7 @@ Version 0.5 (2026-12-13; Step 9 reader document + `protocols/mofa_summary_templa
 6.  **Robustness refits (Step 2)**, gated + cached, rendered once in the background (`refit` argument). Each refit needs the Python backend; time the first refits and record the cost in project memory (Pitfalls "Refit cost").
 7.  **Annotation + grading (Step 7)**: per-view research agents on the top features of the factors that pass Step 8's confidence floor, then the connector agent — exactly as DIABLO runbook steps 7–9, including the stopped-agent rule.
 8.  **Re-render, write the prose** (`INTERP_*`), pin key values inline.
-9.  **Reader document (Step 9).** Copy `protocols/mofa_summary_template.Rmd` to `<version_dir>/analysis/<NN>_interp<interp_run>_<short name>_summary.Rmd` (NN = next free number). Edit only the YAML `title` / `subtitle` / `author` (EDIT placeholders; the user names the author) and params, the `Project Config!` chunk and the `SUMMARY_*` placeholders. Write the prose after Step 7 grading and the reviewer prose.
+9.  **Reader document (Step 9).** Copy `multi-omic-brain/protocols/mofa_summary_template.Rmd` to `<version_dir>/analysis/<NN>_interp<interp_run>_<short name>_summary.Rmd` (NN = next free number). Edit only the YAML `title` / `subtitle` / `author` (EDIT placeholders; the user names the author) and params, the `Project Config!` chunk and the `SUMMARY_*` placeholders. Write the prose after Step 7 grading and the reviewer prose.
 10. **Review** with the `work-reviewer` agent against this protocol (both documents).
 11. **Record.** README `## Versions` line; report the Factor Status table to the user (excluded factors + pending flags, ask for a decision on each pending flag); memory atoms via `concise-memory` (show the text first), incl. excluded factors and the user's flag decisions.
 
@@ -69,7 +69,7 @@ It does not change the fitted model. Refits in Step 2 are checks, never model se
 
 ## Language rules
 
-All DIABLO language rules apply (the experiment's results; unexplained = finding; correlation ≠ regulation; every claim sourced or grade U). Plus:
+All DIABLO language rules apply (the experiment's results; unexplained = finding; correlation ≠ regulation; every claim sourced or grade U; near-significant results get attention; clear nulls inform too). Plus:
 
 -   A factor is an axis of omic co-variation in these samples, not a pathway, a cell type or an outcome. Name it by its top features and views, and call any biological label an interpretation.
 -   Enrichment of plasma / serum features = the set members' circulating levels move together. It is not tissue pathway activity.
@@ -210,7 +210,7 @@ Sections, each ending with an **Interpretation** paragraph written from the actu
 
 Second document, per `feedback_interpretation_two_docs`: for readers of mixed background. Reads saved results only (fit, interpretation tables, association tables, optional version comparison and univariate hit list); never refits. Plots + prose only (user 2026-12-13): no code, no tables, no console output (`echo = FALSE`, `results = "hide"`); the numbers behind the prose go to `res_<summary_run>/<summary_run>_*.csv` and session info to a txt file. Short paragraphs; figures carry the story; proteins "readable name (code)".
 
-Sections (template `protocols/mofa_summary_template.Rmd`):
+Sections (template `multi-omic-brain/protocols/mofa_summary_template.Rmd`):
 1.  Introduction: disease, data, MOFA in plain words (hidden axes found without the outcome, then compared with it).
 2.  Which axes did MOFA find: variance map (factor × data type; axes not followed further marked in the row label); stability, one-sample and kept status in prose (from `_axes_side_by_side.csv`). Excluded factors (Factor Status) are not shown or mentioned anywhere in the reader document, not even as a count.
 3.  What moves together: top weighted features per axis by theme (annotation functional groups once Step 7 exists), univariate flags; the strongest cross-platform pair per axis as a scatter coloured by axis score.
