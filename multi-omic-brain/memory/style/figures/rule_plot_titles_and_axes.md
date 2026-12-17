@@ -5,7 +5,7 @@ metadata:
   type: rule
 ---
 
-Every ggplot: explicit axis labels (`labs(x=, y=)`) + descriptive main title (`labs(title=)`) — not generic ("Volcano Plot") but naming the actual effect/comparison, relevant timepoint(s), platform. Format: `"<Effect/comparison description> (<timepoint(s)/context>): <Platform> Metabolites"` (swap feature type for other omics), e.g. `"Average Effect of Serine (3/6 weeks): Nightingale Metabolites"`. Concise always. Fit depends on output:
+Every ggplot: explicit axis labels (`labs(x=, y=)`) + descriptive main title (`labs(title=)`) — not generic ("Volcano Plot") but naming the actual effect/comparison, relevant timepoint(s), platform. Format: `"<Effect/comparison description> (<timepoint(s)/context>): <Platform> Metabolites"` (swap feature type for other omics), e.g. `"Average Effect of <Treatment> (<timepoints>): <Platform> <Feature type>"`. Concise always. Fit depends on output:
 - Knitted doc (Rmd HTML/PDF): document sets plot width (chunk `fig.width`/`fig.height`, default 7 in) → title must fit at that size, never hang over or get cut. Context that doesn't fit (covariates removed, platforms combined, n) → `labs(subtitle=)`; how to read the plot → caption (`fig.cap`).
 - Standalone file (`ggsave`) or presentation slide: no document constraint → set width/height so the title fits; subtitle optional; caption lives on the slide/report, not in the plot.
 

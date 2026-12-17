@@ -6,8 +6,8 @@ metadata:
 ---
 
 Every interpretation ships as two documents:
-1. Reviewer doc — thorough, methods-heavy: every table, caveat, source. For collaborators, reviewers, LLMs (e.g. `<NN>_interp<parent>_DIABLO_<variant>_final.Rmd`).
-2. Reader doc — next script number, for mixed backgrounds who get lost in prose. Order: short general intro (disease, data, method in plain words) → results assessment (model performance, comps side by side) → features moving together (concerted trends, group-level plots) → biology ranked by confidence + agreement with other analyses → brief summary of most interesting findings + next step. Code hidden, short paragraphs, few numbers, figures carry the story (e.g. same dir, `<NN+1>_interp<parent>_DIABLO_summary.Rmd`).
+1. Reviewer doc — thorough, methods-heavy: every table, caveat, source. For collaborators, reviewers, LLMs (e.g. `<NN>_interp<parent>_<method>_<variant>.Rmd`).
+2. Reader doc — next script number, for mixed backgrounds who get lost in prose. Order: short general intro (disease, data, method in plain words) → results assessment (model performance, comps side by side) → features moving together (concerted trends, group-level plots) → biology ranked by confidence + agreement with other analyses → brief summary of most interesting findings + next step. Code hidden, short paragraphs, few numbers, figures carry the story (e.g. same dir, `<NN+1>_interp<parent>_<method>_summary.Rmd`).
 Both docs: proteins named readable name followed by code/table label, e.g. "vascular adhesion protein-1 (VAP-1)".
 
 Reader-doc figures and tables:
@@ -15,13 +15,13 @@ Reader-doc figures and tables:
 - Direction claims in captions (e.g. which side cases sit) computed from the data, not hand-typed; check rendered plot against caption.
 - Link/correlation scatterplots: short reading guide before figure (rising line = positive r, both up together; falling = negative r, one up as other down; tighter around line = stronger; r −1 to 1, 0 = none); strip names `x:` and `y:` feature + r; group-average diamonds show which end of link cases sit on.
 - Count/tier tables: plain-language `What it means` column per row + caption saying read order.
-- Data-source column = platform (SomaScan, Metabolon, Nightingale, Genetic risk score), not data type.
+- Data-source column = assay platform name (e.g. <vendor platform>), not data type.
 
 Script naming for interp docs → `CLAUDE.local.md`. Method-specific runbooks: `multi-omic-brain/protocols/diablo_interpretation_protocol.md`, `multi-omic-brain/protocols/mofa_interpretation_protocol.md`. Multi-method synthesis reader doc: sections = the questions; agreement figures per `multi-omic-brain/protocols/anchor_synthesis_protocol.md`.
 
-**Why:** methods-heavy HTML suits a collaborator or LLM, but take-home results drown (user, 2026-12-13). Uncaptioned facet plots and bare count tables were not intuitive to a reader; long titles were cut off (user review of the first DIABLO reader doc, 2026-12-13).
+**Why:** methods-heavy HTML suits a collaborator or LLM, but take-home results drown (user, 2026-12-13). Uncaptioned facet plots and bare count tables were not intuitive to a reader; long titles were cut off (user, 2026-12-13).
 <!-- improve: add your own language or context here -->
-**How to apply:** interpretation task → plan both docs; reader doc reads reviewer doc's saved results, never refits. Reader-doc prose → `style_prose_*` atoms (e.g. [[style_prose_short_declarative]], [[style_prose_inline_gloss]]). Reader-doc figures/tables → block above. Format refined 2026-12-13 on the first DIABLO reader doc; user called it an acceptable summary draft.
+**How to apply:** interpretation task → plan both docs; reader doc reads reviewer doc's saved results, never refits. Reader-doc prose → `style_prose_*` atoms (e.g. [[style_prose_short_declarative]], [[style_prose_inline_gloss]]). Reader-doc figures/tables → block above. User called the format an acceptable summary draft (user, 2026-12-13).
 <!-- improve: your shorthand or trigger condition -->
 
-**Source:** user 2026-12-13; reference pair = internal DIABLO project (reviewer doc + reader doc)
+**Source:** user 2026-12-13

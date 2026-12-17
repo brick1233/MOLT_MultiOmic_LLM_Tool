@@ -11,5 +11,5 @@ Direction matters: imported feature (e.g. protein) = PREDICTOR, each target feat
 
 **Why:** `scale()` before fitting makes coefficient per-SD rather than per-raw-unit (e.g. RFU) — only interpretable unit for an arbitrary-scale readout, and makes coefficients comparable across imported features. Without it magnitude uninterpretable.
 <!-- improve: add your own language or context here -->
-**How to apply:** New cross-platform predictor → match samples on subject ID, scale into target colData, keep target features as outcome, read only that coefficient. Same colData-covariate mechanics as [[convention_coldata_baseline_covariate]], but cross-platform predictor rather than within-platform baseline.
+**How to apply:** New cross-platform predictor → match samples on `<subject_key>`, scale into target colData, keep target features as outcome, read only that coefficient. Same colData-covariate mechanics as [[convention_coldata_baseline_covariate]], but cross-platform predictor rather than within-platform baseline.
 <!-- improve: note here if a protein ever needs to be an outcome instead -->

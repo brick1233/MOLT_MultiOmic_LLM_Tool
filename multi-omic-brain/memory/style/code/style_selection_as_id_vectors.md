@@ -7,7 +7,7 @@ metadata:
 
 Rows/columns are chosen by membership in an explicit ID vector, never by a pattern or a compound logical subscript:
 - Fixed sets: declare a named character vector above the consuming code, apply with `%in%`.
-- Criterion-based sets: each criterion becomes its own named ID vector — `serine_sig_mets <- rownames(res_serine[res_serine$serine_adj.P.Val < 0.05, ])` — combined with `intersect`/`union`/`setdiff` into a named result vector, which is then the only thing that subscripts the frame. `case_when` absent from the user's corpus.
+- Criterion-based sets: each criterion becomes its own named ID vector — `<contrast>_sig_mets <- rownames(res_<contrast>[res_<contrast>$<contrast>_adj.P.Val < 0.05, ])` — combined with `intersect`/`union`/`setdiff` into a named result vector, which is then the only thing that subscripts the frame. `case_when` absent from the user's corpus.
 - Pattern matching reserved for cosmetic renaming and parsing structured rownames into components — never for deciding which rows an analysis includes. Prefix/suffix genuinely the criterion → `startsWith`/`endsWith`, not an anchored pattern.
 
 **Why:** constructive half of the avoid-regex rule ([[user_coding_style]]), which says what not to do without saying what replaces it. An enumerated set is auditable (read exactly what is in the analysis), diffable, and cannot silently widen when a new feature name happens to match. Each intermediate set is inspectable and countable on its own (`length()` = reportable number); selection reads as set algebra with named parts rather than a long `&`/`|` chain whose failure mode is a silent empty result. Named vectors are reusable downstream and exportable as the definition of a feature group.

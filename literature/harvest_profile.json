@@ -1,17 +1,78 @@
 {
   "name": "multiomic_methods",
-  "_note": "Live profile of this tool (created 2026-12-11). Template copy: .claude/skills/lit-harvest/profiles/example_multiomic_methods.json. Paths relative to tool root.",
+  "_note": "Live profile of this tool (created 2026-12-11). Template copy: .claude/skills/lit-harvest/profiles/example_multiomic_methods.json. Paths relative to tool root. `tiers` = shared tier list for lit-harvest (harvest: on|ask|never) and memory-refine (refine: all|[actions]); atom_root/readonly_memory kept for legacy readers.",
   "memory_root": "multi-omic-brain/memory",
   "atom_root": "multi-omic-brain/memory/methods",
   "index": "multi-omic-brain/memory/MEMORY.md",
   "index_link_prefix": "methods",
   "graveyard_root": "multi-omic-brain/graveyard_memory",
-  "readonly_memory": ["multi-omic-brain/memory/style", "multi-omic-brain/memory/stats", "multi-omic-brain/memory/domain"],
+  "readonly_memory": [
+    "multi-omic-brain/memory/style",
+    "multi-omic-brain/memory/stats",
+    "multi-omic-brain/memory/domain"
+  ],
+  "tiers": {
+    "methods": {
+      "root": "multi-omic-brain/memory/methods",
+      "layout": "nested",
+      "harvest": "on",
+      "refine": "all",
+      "verify": "pdf",
+      "source": "required"
+    },
+    "stats": {
+      "root": "multi-omic-brain/memory/stats",
+      "layout": "flat",
+      "harvest": "ask",
+      "refine": "all",
+      "verify": "reasoning",
+      "source": "optional",
+      "kinds": {
+        "convention": "decision rule + **Why:** / **How to apply:**; method-independent",
+        "pitfall": "failure mode, how to detect, fix",
+        "reference": "pointer to a tool/method/resource + when to use"
+      }
+    },
+    "domain": {
+      "root": "multi-omic-brain/memory/domain",
+      "layout": "nested",
+      "harvest": "ask",
+      "refine": "all",
+      "verify": "reference",
+      "source": "optional",
+      "kinds": {
+        "platform_fact": "vendor/reference property of a data platform: panel composition, derived vs measured features, units, known artefacts",
+        "data_practice": "data-handling practice that transfers beyond one dataset"
+      }
+    },
+    "style": {
+      "root": "multi-omic-brain/memory/style",
+      "layout": "nested",
+      "harvest": "never",
+      "refine": [
+        "trim",
+        "recompress",
+        "merge_into"
+      ],
+      "verify": "none",
+      "source": "optional"
+    }
+  },
+  "protected_types": [
+    "rule",
+    "user-feedback"
+  ],
+  "link_dirs": [
+    "multi-omic-brain/protocols"
+  ],
   "memory_skill": "concise-memory",
   "literature_dir": "literature/summaries",
   "pdf_store": "literature/pdfs",
   "further_reading": "literature/further_reading.md",
-  "atom_types": ["stat-fact", "general-fact"],
+  "atom_types": [
+    "stat-fact",
+    "general-fact"
+  ],
   "atom_kinds": {
     "use_case": "A - which question it answers, when to pick it, alternatives",
     "implementation": "C - ordered steps, exact calls/args/defaults, **Modifiable:** decision points, failure modes",
@@ -29,6 +90,32 @@
     "multi-omic-brain/memory/methods/multiblock_pls/sgcca_implementation.md",
     "multi-omic-brain/memory/methods/multiblock_pls/sgcca_use_case.md"
   ],
-  "core_items": ["DIABLO", "MOFA/MOFA2", "MCIA", "sGCCA/RGCCA", "PCA/PLS/PLS-DA family", "SIDA", "blockForest", "random forest", "stacking/stacked elastic net", "priority-Lasso/IPF-Lasso", "CoxBoost", "SNF", "NEMO", "netDx", "mixKernel", "intNMF", "JIVE", "iCluster", "COSMOS/MOON", "decoupleR", "multiGSEA", "limma"],
-  "paperpile_folders": ["MultiOmics_Methods", "MultiOmics_ClaudeRequest"]
+  "core_items": [
+    "DIABLO",
+    "MOFA/MOFA2",
+    "MCIA",
+    "sGCCA/RGCCA",
+    "PCA/PLS/PLS-DA family",
+    "SIDA",
+    "blockForest",
+    "random forest",
+    "stacking/stacked elastic net",
+    "priority-Lasso/IPF-Lasso",
+    "CoxBoost",
+    "SNF",
+    "NEMO",
+    "netDx",
+    "mixKernel",
+    "intNMF",
+    "JIVE",
+    "iCluster",
+    "COSMOS/MOON",
+    "decoupleR",
+    "multiGSEA",
+    "limma"
+  ],
+  "paperpile_folders": [
+    "MultiOmics_Methods",
+    "MultiOmics_ClaudeRequest"
+  ]
 }

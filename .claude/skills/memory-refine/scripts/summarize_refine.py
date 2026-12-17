@@ -1,5 +1,5 @@
 """memory-refine step 4. Run from project root: python3 -I <scratch>/summarize_refine.py <workflow_output_file>
-Prints action counts, multi-touched slugs, merges/graveyards, needs_user conflicts, critic coverage; saves <scratch>/refine_result.json."""
+Prints action counts (per auditor + per tier), multi-touched slugs, merges/graveyards, needs_user conflicts, critic coverage; saves <scratch>/refine_result.json."""
 import json, os, sys, collections
 SCR = os.path.dirname(os.path.abspath(__file__))
 txt = open(sys.argv[1]).read()
@@ -18,6 +18,8 @@ for a in res['audits']:
         touch[x['slug']].append((a['scope'][:20], x['action']))
         if x['action'] == 'merge_into':
             touch[x['target']].append((a['scope'][:20], 'merge_target'))
+tiers = collections.Counter((x.get('folder') or '?').split('/')[0] + ':' + x['action'] for a in res['audits'] for x in a.get('actions', []))
+print('\nBY TIER:', dict(sorted(tiers.items())))
 print('\nMULTI-TOUCHED:', {s: l for s, l in touch.items() if len(l) > 1})
 print('\nMERGES/GRAVEYARD:')
 for a in res['audits']:

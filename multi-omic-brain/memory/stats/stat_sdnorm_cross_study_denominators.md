@@ -5,7 +5,7 @@ metadata:
   type: stat-fact
 ---
 
-Per-feature SD-normalised coefficients (`_SD_norm`) fine for ranking/heatmaps within one study. Across studies/designs, SD denominators may come from different variance structures — e.g. longitudinal within-patient change SD vs case-control between-patient SD. Their ratio varies across the panel → cross-study magnitude ratio from SD-norm columns distorted (observed ~2× inflation vs unscaled).
+Per-feature SD-normalised coefficients fine for ranking/heatmaps within one study. Across studies/designs, SD denominators may come from different variance structures — e.g. longitudinal within-patient change SD vs case-control between-patient SD. Their ratio varies across the panel → cross-study magnitude ratio from SD-normalised coefficients distorted (can inflate magnitude ratios, e.g. ~2×, vs unscaled).
 
 **Why:** SD normalisation makes coefficients comparable only when SD measures same quantity. General scaled-vs-unscaled roles in [[scale_assay_before_modeling]]; this = cross-study instance.
 <!-- improve: add your own language or context here -->

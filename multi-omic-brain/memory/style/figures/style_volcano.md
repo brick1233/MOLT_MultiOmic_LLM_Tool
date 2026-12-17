@@ -29,7 +29,7 @@ ggplot(res_volcano, aes(x=<signal_var>, y=-log10(adj.P.Val)))+geom_point(alpha=0
    geom_hline(aes(yintercept = -log10(0.05), linetype = "FDR 0.05"))+
   geom_vline(aes(xintercept = -thresh, linetype = "20% change threshold"))+
   geom_vline(aes(xintercept = thresh, linetype = "20% change threshold"))+
-  geom_label_repel(aes(label=Met_ID),data=res_volcano[res_volcano$adj.P.Val<0.05,],size=3)+
+  geom_label_repel(aes(label=<feature_label_col>),data=res_volcano[res_volcano$adj.P.Val<0.05,],size=3)+
   theme_bw()+
   scale_color_manual(values=c("grey77","blue","red"))+
   scale_linetype_manual(name = "Threshold", values = c("20% change threshold" = 2, "FDR 0.05" = 3))+
@@ -37,4 +37,4 @@ ggplot(res_volcano, aes(x=<signal_var>, y=-log10(adj.P.Val)))+geom_point(alpha=0
        x = "Percent Change (%)",
        y = expression(-log[10]~"(adj. P value)"))
 ```
-<!-- improve: your preferred threshold value / label column name if not Met_ID -->
+<!-- improve: your preferred threshold value / label column name -->

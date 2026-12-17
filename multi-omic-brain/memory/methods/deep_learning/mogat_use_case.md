@@ -18,6 +18,6 @@ Requirements / limits (stated or implied):
 - Authors excluded protein expression as possibly redundant with mRNA ("integrating seven omics might be an overkill"); untested claim.
 - No feature-level interpretability (no attention-weight or biomarker analysis); only omic-level leave-one-out ablation.
 
-Small clinical cohorts (proteomics, metabolomics, PRS; n~100s): treat as exploratory. Per-class n becomes tiny (e.g. 5 classes, 20% test set). Benchmark vs regularized linear / DIABLO baselines on same splits before trusting. Reference repo has confirmed test-set leakage — do not reuse its training loop as-is (see [[mogat_implementation]]).
+Small cohorts (n in the low hundreds, any omic mix): treat as exploratory. Per-class n becomes tiny (e.g. 5 classes, 20% test set). Benchmark vs regularized linear / DIABLO baselines on same splits before trusting. Reference repo has confirmed test-set leakage — do not reuse its training loop as-is (see [[mogat_implementation]]).
 
 **Source:** Tanvir2024-oq p.1-2, 7-8, 12

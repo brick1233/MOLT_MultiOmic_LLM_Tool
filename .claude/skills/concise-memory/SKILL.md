@@ -48,7 +48,7 @@ The point is to compress the *connective tissue*, never the substance. The canon
 
 **Compress hard** (drop articles, filler, hedging; fragments OK; short synonyms): - Framing, transitions, pleasantries, status phrasing inside the fact body. - `**Why:**` / `**How to apply:**` explanations — keep terse but intact; don't delete the reasoning, just strip filler.
 
-**Keep verbatim — never compress or paraphrase**, on top of CLAUDE.md's list: - Identifier, variable, and column names, exactly as the project writes them. - Study names, group/arm/timepoint labels, and any other factor level. - File paths, thresholds, and numeric cutoffs. - The *why* behind a decision — model choice, transform choice, the covariate-vs-outcome role a variable plays in a given model, the reason for an exclusion. These are the high-value facts; terse phrasing, full meaning.
+**Keep verbatim — never compress or paraphrase**, on top of CLAUDE.md's list: - In `projects/<project>/` atoms: identifier, variable and column names exactly as the project writes them; study names, group/arm/timepoint labels and other factor levels. Shared tiers (outside `projects/`): replace these with role placeholders (`<subject_key>`, `<baseline_level>`) per the portable-phrasing test below; rot categories → `.claude/skills/memory-generalise/rot_categories.md`. - File paths, thresholds, and numeric cutoffs. - The *why* behind a decision — model choice, transform choice, the covariate-vs-outcome role a variable plays in a given model, the reason for an exclusion. These are the high-value facts; terse phrasing, full meaning.
 
 Rule of thumb: a stranger reading the memory must still be able to act on it cold. Compression that loses a path, a level name, or a reason has gone too far.
 

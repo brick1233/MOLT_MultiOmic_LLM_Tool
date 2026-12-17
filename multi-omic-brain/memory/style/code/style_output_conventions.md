@@ -12,7 +12,7 @@ Paths:
 - A path variable may be RE-POINTED mid-script to redirect a whole section (e.g. into a variant subfolder, [[style_variant_branch_suffix_tagging]]) — resolve it against its last assignment before the line in question, not its first.
 
 Filenames:
-- Prefix applies to EVERY write — `ggsave`/`write.csv`/`write_rds`/`save`/`png`/`pdf`, CSV exports, and inside loops: `paste0(csv_path, subfolder, "/02_", coef, "_contrast_results.csv")`; e.g. `01_final_..._Merged.RDS`, `04_serine_volcanoPlot_logFC.png`. Even though the file already sits in `res_<NN>/`.
+- Prefix applies to EVERY write — `ggsave`/`write.csv`/`write_rds`/`save`/`png`/`pdf`, CSV exports, and inside loops: `paste0(csv_path, subfolder, "/02_", coef, "_contrast_results.csv")`; e.g. `01_<object>.RDS`, `04_<contrast>_volcanoPlot_logFC.png`. Even though the file already sits in `res_<NN>/`.
 - R binaries: all-caps `.RDS` (`saveRDS(x, "name.RDS")`), never `.rds` — in code, plans and docs (user preference, 2026-11-05). One object → `.RDS`; several same-structure sets → `.RData` ([[style_assign_named_result_objects]]).
 
 Delivery to external collaborators (mainly biologists): R binary (RDS/RData) ALWAYS source of truth; CSV + Power Query layer = shareable/navigable/trackable copy, kept PHYSICALLY SEPARATE from the binary so a shared CSV can't be mistaken for or overwrite the authoritative object. Caveat: CSV layer NOT write-only — a wide combined results CSV can become the inter-script interchange format (re-read with `read_csv`, immediately re-keyed from its ID column) when it retains columns the tidy binary drops. "Shareable copy" ≠ "safe to restructure".

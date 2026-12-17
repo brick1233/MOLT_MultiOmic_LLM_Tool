@@ -204,7 +204,7 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [Imputation benchmark design](methods/evaluation/imputation_benchmark_design.md) — observed values unchanged, recover masked values, robust to noise; vary mechanism, rate, n, overlap, noise
 - [Integration robustness + sample size](methods/evaluation/integration_robustness_sample_size.md) — no universal min n; repeated CV, factor/feature stability; power/simulation
 - [Benchmark sources + baselines](methods/evaluation/benchmark_sources_and_baselines.md) — cited benchmark studies; always compare vs linear/classical baselines
-- [Univariate results support integration](methods/evaluation/univariate_results_support_integration.md) — store univariate results in input_data/internal_data/; cross-check multi-omic features; preferred format (full stats + metadata); circularity + scope caveats
+- [Univariate results support integration](methods/evaluation/univariate_results_support_integration.md) — keep univariate results next to integration inputs; cross-check multi-omic features; preferred format (full stats + metadata); circularity + scope caveats
 
 ## stats
 - [Reading limma topTable](stats/limma_toptable_reading.md) — logFC = per-predictor-unit coef; SE = logFC/t; sort.by="none" + guard; decideTests summary
@@ -212,7 +212,7 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [sva + limma workflow](stats/sva_limma_workflow.md) — pooled case-control batch via SVs; derived features out of basis; num.sv; SV count sensitivity
 - [Scale assay before modeling](stats/scale_assay_before_modeling.md) — scaled fit for display/comparison; inference + weights/sva unscaled
 - [Weighted trend on scaled effects](stats/weighted_trend_on_scaled_effects.md) — weight = SD²/SE²_unscaled = 1/SE²_scaled; weights + coefs from same (scaled) fit, never hybrid
-- [SD-norm cross-study denominators](stats/stat_sdnorm_cross_study_denominators.md) — `_SD_norm` OK within study; cross-study magnitudes unscaled
+- [SD-norm cross-study denominators](stats/stat_sdnorm_cross_study_denominators.md) — SD-normalised coefs OK within study; cross-study magnitudes unscaled
 - [Cross-platform feature as scaled predictor](stats/cross_platform_feature_as_scaled_predictor.md) — scale() feature from platform A into platform-B colData; coef per SD
 - [Combined group factor](stats/stat_combined_group_factor.md) — collapse outcome × covariate into ~0 + group, contrasts; ≤4 cells
 - [Interaction vs main-effect overlap](stats/stat_interaction_vs_main_effect_overlap.md) — correlate interaction coefs with main effects before calling synergy
@@ -223,24 +223,23 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [Cross-platform scores not interchangeable](stats/stat_cross_platform_scores_not_interchangeable.md) — same-construct scores on 2 platforms r ≈ 0.3; report concordance
 - [Log back-transform and mean](stats/stat_log_backtransform_and_mean.md) — back-transform before Δ; geometric mean default; "Change in" not Δ
 - [Near-significance attention](stats/stat_near_significance_attention.md) — nominal p<0.05 + adj p 0.05–0.10 = possible signal, never a hit; clear nulls = likely unrelated
+- [Subclass trend on scaled features](stats/subclass_trend_on_scaled_features.md) — trend vs ordered sub-class on SD-scaled fit; abundance-gradient bias; 1/SE² same fit; BH within class
 
 ## domain
 
 ### platforms
-- [Nightingale LP definitions](domain/platforms/nightingale_lp_definitions.md) — 14 particles, constituent codes, FA derived, two class bases, XXL_VLDL caveat
-- [LP constituent rowname parse](domain/platforms/lp_constituent_naming_parse.md) — user gsub regex + strsplit equivalent; absolute vs `_pct`
-- [LPP size-trend on scaled basis](domain/platforms/lpp_sizetrend_scaled_basis_rationale.md) — size-trend r on SD-norm fit; abundance gradient bias; BH within class
-- [UKB Nightingale panel differences](domain/platforms/ukb_nightingale_panel_diff.md) — no glycerol in UKB; corrected_alanine = alanine; nmr_info derived flag
+- [Nightingale LP definitions](domain/platforms/nightingale_lp_definitions.md) — 14 particles, constituent codes, FA derived, two class bases, XXL_VLDL caveat; rowname parse by token position (`_pct` first)
+- [UKB Nightingale panel differences](domain/platforms/ukb_nightingale_panel_diff.md) — no glycerol in UKB; `Corrected_Ala` = drift-corrected alanine; nmr_info derived flag
 - [SomaModules gene sets (rule)](domain/platforms/somascan_somamodules_gene_sets.md) — SomaScan enrichment: Candia's published SomaModules preferred, don't rebuild; generic KEGG/Reactome via multiGSEA/fgsea = exploratory only
-- [Metabolon cleaned ≈ Nightingale logcounts](domain/platforms/metabolon_cleaned_assay_equiv_logcounts.md) — same processing stage, different scale; TIMEPOINT rename
+- [Cross-platform matched processing stage](domain/platforms/cross_platform_matched_processing_stage.md) — compare platforms at the same processing stage; units/scale differ; scale-invariant agreement
 
 ### data_conventions
 - [colData left_join by subject ID](domain/data_conventions/convention_coldata_leftjoin_subject_id.md) — save/restore rownames around left_join; key via data.frame()
 - [Baseline covariate into colData](domain/data_conventions/convention_coldata_baseline_covariate.md) — per-subject baseline logcounts level filled by ID loop, stopifnot no NA
-- [Zero-scale longitudinal assay](domain/data_conventions/convention_zero_scale_longitudinal.md) — per-subject baseline subtraction into separate `zero_scaled` assay
-- [Signature rowData template](domain/data_conventions/sce_rowdata_signature_row_template.md) — 8 required rowData fields for derived rows; platform in rowname
+- [Zero-scale longitudinal assay](domain/data_conventions/convention_zero_scale_longitudinal.md) — per-subject baseline subtraction into a separate change assay
 - [SCE container convention](domain/data_conventions/sce_container_convention.md) — SCE for any omics, features × samples, extract-modify-reassign, dim() around subsets
-- [Multi-omic bundle construction](domain/data_conventions/multiomic_bundle_construction.md) — bundle template: retained vs regressed RData, per-object blocks + rowData, z-norm after subset, deID shuffle, load one at a time
+- [Multi-omic input bundle practices](domain/data_conventions/multiomic_input_bundle_practices.md) — retained vs regressed versions, one object per block + annotation, load order, variance screens
+- [Derived-feature rowData provenance](domain/data_conventions/derived_feature_rowdata_provenance.md) — derived rows fill every rowData field; platform in rowname; ask for non-obvious values
 
 ## style
 

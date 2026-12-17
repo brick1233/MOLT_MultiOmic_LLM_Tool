@@ -12,7 +12,7 @@ library(ComplexHeatmap)
 library(circlize)   # colorRamp2
 
 # matrix from an EXTRACTED assay copy (never mutate master SCE)
-mat <- assay(sce_subset, "zero_scaled")
+mat <- assay(sce_subset, "<effect_assay>")
 
 # row-scale
 mat_scaled <- t(scale(t(mat)))
@@ -25,7 +25,7 @@ for(met in flip_met_ids){
 }
 
 # row labels assigned to the extracted copy LAST, after annotations aligned by the ID key
-rownames(mat_scaled) <- rowData(sce_subset)$CHEMICAL_NAME
+rownames(mat_scaled) <- rowData(sce_subset)$<readable_name_col>
 
 # col fun (min to max, unless a different scale is preferable)
 col_fun <- colorRamp2(c(min(mat_scaled), 0, max(mat_scaled)),
@@ -36,7 +36,7 @@ Heatmap(
   col                       = col_fun,
   clustering_method_rows    = "ward.D2",
   clustering_method_columns = "ward.D2",
-  top_annotation            = top_ha,    # sample covariates: BMI / Sex / Comorbidity ...
+  top_annotation            = top_ha,    # sample covariates: <covariate_cols> ...
   right_annotation          = row_ha     # an effect-size logFC column (optional ×-1 flip so "better" reads positive)
 )
 
@@ -48,7 +48,7 @@ dev.off()
 draw(ht, heatmap_legend_side = "bottom", column_title = <title>)
 ```
 
-`CHEMICAL_NAME` = e.g. Metabolon rowData label column; use the readable-name column of the platform at hand.
+`<readable_name_col>`: use the readable-name column of the platform at hand.
 
 Cluster-block-collapsed variant (body collapsed to one median per cluster×feature-cluster block): z-score each continuous covariate ACROSS SAMPLES first, then average within cluster — raw means put age/BMI/HbA1c on incompatible scales needing one ramp each, so rows can't be compared; on z-scale every bar reads in SD units off one shared ramp centered at 0. Binary covariates stay within-cluster proportions of a 0/1 indicator on fixed `colorRamp2(c(0, 0.5, 1), ...)` — already interpretable, don't z-score. Categorical LABELS (group / arm / sample type) never collapsed: keep per-sample so strip shows each cluster's actual composition.
 

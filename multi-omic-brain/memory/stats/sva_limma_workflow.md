@@ -1,29 +1,29 @@
 ---
 name: sva_limma_workflow
-description: sva-with-limma for pooled multi-study case-control — derived features (e.g. Unit == "%") excluded from the basis for arrayWeights/duplicateCorrelation/sva; mod/mod0, num.sv (be+leek), SVs into colData SV1.. then rebuilt design → lmFit; SV count changes hit count
+description: sva-with-limma for pooled multi-study case-control — derived features (e.g. <unit_col> == "%") excluded from the basis for arrayWeights/duplicateCorrelation/sva; mod/mod0, num.sv (be+leek), SVs into colData SV1.. then rebuilt design → lmFit; SV count changes hit count
 metadata:
   type: stat-fact
 ---
 
-**Why sva over a `Study` term.** Pooled multi-study case-control → batch via `sva`, not explicit `Study` fixed effect: `Study` term burns df / loses power, can't capture unmeasured technical confounders; sva estimates minimum set of orthogonal surrogate factors absorbing batch-like variation → disease term (e.g. `CaseStatus`) estimated cleanly across pooled cohort. Motivation check: `plotReducedDim(sce, "PCA"/"TSNE", colour_by = "Study")` on scaled non-derived assay — samples separate by `Study` in early PCs → between-study batch dominates, adjust. General batch options (ComBat, removeBatchEffect, design terms) → [[batch_and_confounder_adjustment]].
+**Why sva over a study term.** Pooled multi-study case-control → batch via `sva`, not explicit study fixed effect (`<study_col>` term): study term burns df / loses power, can't capture unmeasured technical confounders; sva estimates minimum set of orthogonal surrogate factors absorbing batch-like variation → disease term (`<exposure>`, e.g. case vs control `<outcome_factor>`) estimated cleanly across pooled cohort. Motivation check: `plotReducedDim(sce, "PCA"/"TSNE", colour_by = "<study_col>")` on scaled non-derived assay — samples separate by study in early PCs → between-study batch dominates, adjust. General batch options (ComBat, removeBatchEffect, design terms) → [[batch_and_confounder_adjustment]].
 
-**Basis.** Derived features (ratios, %, linear combinations of measured species; e.g. `rowData$Unit == "%"`) excluded from the basis for `arrayWeights`, `duplicateCorrelation` AND `sva` — one basis for all three. Final model fit on full assay ([[limma_fit_full_panel_never_sig_subset]]). Longitudinal designs used same rule, additionally dropping derived signature rows (e.g. `Disease_signature_Nightingale`).
+**Basis.** Derived features (ratios, %, linear combinations of measured species; e.g. `rowData$<unit_col> == "%"`) excluded from the basis for `arrayWeights`, `duplicateCorrelation` AND `sva` — one basis for all three. Final model fit on full assay ([[limma_fit_full_panel_never_sig_subset]]). Same basis rule applies in longitudinal designs; derived signature rows (e.g. `<signature_row>`) dropped from the basis too.
 
 ```r
-sce_nonDerived <- sce[rowData(sce)$Unit != "%", ]
-weights <- arrayWeights(assay(sce_nonDerived, "logcounts"), design = design)                                # fixed-effect weights
-cor     <- duplicateCorrelation(assay(sce_nonDerived, "logcounts"), design = design, block = sce$subject_id)  # random-effect intra-patient corr
+sce_nonDerived <- sce[rowData(sce)$<unit_col> != "%", ]
+weights <- arrayWeights(assay(sce_nonDerived, "logcounts"), design = design)                                    # fixed-effect weights
+cor     <- duplicateCorrelation(assay(sce_nonDerived, "logcounts"), design = design, block = sce$<subject_key>)  # random-effect intra-patient corr
 # sva surrogate-variable estimation also uses this same basis
 ```
 
-Pass `cor$consensus.correlation` into `lmFit(block=, correlation=)`; block = subject ID key (e.g. `sce$subject_id`). Generic call order/defaults → [[limma_implementation]].
+Pass `cor$consensus.correlation` into `lmFit(block=, correlation=)`; block = subject key (`sce$<subject_key>`). Generic call order/defaults → [[limma_implementation]].
 
-**Workflow** (example covariates):
+**Workflow** (placeholder covariates):
 
 ```r
 # full model includes the exposure of interest; null model omits it
-mod  <- model.matrix(~ CaseStatus + Comorbidity + Sex + Age + BMI, data = colData(sce_nonDerived))
-mod0 <- model.matrix(~              Comorbidity + Sex + Age + BMI, data = colData(sce_nonDerived))
+mod  <- model.matrix(~ <exposure> + <covariates>, data = colData(sce_nonDerived))
+mod0 <- model.matrix(~              <covariates>, data = colData(sce_nonDerived))
 
 # number of surrogate variables via two methods
 n_sv_be   <- num.sv(assay(sce_nonDerived, "logcounts"), mod, method = "be")
@@ -37,11 +37,11 @@ sv_mat <- as.data.frame(svobj$sv)
 colnames(sv_mat) <- paste0("SV", seq_len(ncol(sv_mat)))
 for(sv in colnames(sv_mat)){ colData(sce)[[sv]] <- sv_mat[[sv]] }
 sv_terms       <- paste(colnames(sv_mat), collapse = " + ")
-design_formula <- as.formula(paste0("~ CaseStatus + Comorbidity + Sex + Age + BMI + ", sv_terms))
+design_formula <- as.formula(paste0("~ <exposure> + <covariates> + ", sv_terms))
 design         <- model.matrix(design_formula, data = as.data.frame(colData(sce)))
 ```
 
-**SV count is consequential.** Example case-control fit: differentially abundant mets 57 (1 SV) → 47 (2 SV) → 129 (3 SV). Too many SVs strip true signal, too few leave batch confounding → principled `num.sv`, never arbitrary count.
+**SV count is consequential.** Hit counts can swing non-monotonically with one extra SV (e.g. 57 → 47 → 129 differentially abundant features for 1 → 2 → 3 SVs in one case-control fit — more than doubling). Too many SVs strip true signal, too few leave batch confounding → principled `num.sv`, never arbitrary count.
 
 **Why:** Derived features have error capped/constrained at bounds or are linear combinations of measured species → variance/correlation estimated on them biases per-sample weights, consensus intra-patient correlation, SV estimation; measured features give honest variability; one basis keeps the three consistent. sva estimates hidden factors as full-model residual variation NOT explained by null model → SVs capture confounding orthogonal to the disease signal; as SV1.. covariates they soak up between-study/batch variance, sharpen disease coefficient. `num.sv` be = liberal, leek = conservative: `min()` parsimonious for fixed-effect fit, `n_sv_leek` alone for random-effect fit. Design rebuilt AFTER SVs in colData, not pre-computed and reused. All estimated on unscaled assay ([[scale_assay_before_modeling]]).
 <!-- improve: add your own language or context here -->

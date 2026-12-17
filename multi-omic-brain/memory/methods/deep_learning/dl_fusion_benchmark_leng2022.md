@@ -52,7 +52,7 @@ Authors' picks:
 - Stated limit: combining all omics may add redundant noise; check omic compatibility.
 - Future work: class-imbalance handling (cost-sensitive, bagging/boosting), graph AE, missing-omic handling, knowledge-embedded explainable DL.
 
-Caveats for our use:
+Caveats for transfer:
 - DL vs DL only; no classical baseline (penalized regression, RF, DIABLO, MOFA, SNF) → cannot show DL beats classical ([[deep_vs_classical_tradeoffs]]).
 - Inferred from Methods:
   - No hyperparameter tuning described; single 4-fold CV, no nested CV ([[nested_cv_supervised_integration]]).

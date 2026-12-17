@@ -31,7 +31,16 @@ Consult before writing/editing code, figures or report prose in `analyses/`: sty
 
 ## Skills
 
-`.claude/skills/` holds real copies, never links out. Memory -> `concise-memory`; config -> `concise-config`; new analysis project -> `touch`; papers into methods memory -> `lit-harvest`; methods memory audit/cleanup -> `memory-refine` (never `projects/`; removed atoms -> `multi-omic-brain/graveyard_memory/`, never loaded at recall; project specifics in `literature/harvest_profile.json`).
+`.claude/skills/` holds real copies, never links out.
+
+-   Memory writes → `concise-memory`.
+-   Config writes → `concise-config`.
+-   New analysis project → `touch`.
+-   Papers into memory (methods; stats/domain topics on request) → `lit-harvest`.
+-   Whole-memory audit/cleanup, all tiers → `memory-refine`.
+-   Strip one-dataset/study specifics (rot) from shared memory → `memory-generalise`.
+
+The three memory skills never touch `projects/`. Removed atoms go to `multi-omic-brain/graveyard_memory/` and are never loaded at recall. Tiers and project specifics live in `literature/harvest_profile.json`.
 
 ## Compression
 
