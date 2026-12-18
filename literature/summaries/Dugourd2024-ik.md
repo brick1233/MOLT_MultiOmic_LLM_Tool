@@ -21,4 +21,4 @@ Gives an R route from MOFA factor weights to mechanistic hypotheses (decoupleR T
 - Python MOON: https://github.com/saezlab/networkcommons
 - Data: NCI60 CellMiner (RNA-seq, SWATH proteomics, DTP metabolomics); Cytosig via FDC platform https://curate.ccr.cancer.gov/
 
-PDF: Paperpile reference id 26ce357d-1a3d-4f5c-98e9-1ec8d8ab1470 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 26ce357d-1a3d-4f5c-98e9-1ec8d8ab1470 (full text read via get_text_content); local `pdfs/Dugourd et al. 2024 - Modeling causal signal propagation in multi-omic factor space with COSMOS.pdf`

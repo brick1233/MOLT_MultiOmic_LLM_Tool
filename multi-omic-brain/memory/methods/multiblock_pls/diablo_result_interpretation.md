@@ -14,6 +14,6 @@ Calls (pkg docs, verified on installed mixOmics 6.34.0, 2026-12-11) + reading:
 - `network(model, blocks = , cutoff = 0.4)` (default `cutoff = 0` → set it): correlated selected variables (Singh used |r| > 0.4); communities by edge betweenness (igraph).
 - `cimDiablo(model, comp = )` (block.splsda objects only; generic `cim()` also exists): clustered image map, Euclidean distance + complete linkage; default samples in rows (colour bar = outcome group) × selected variables (centered, scaled) in columns (colour bar = omics type); `transpose = TRUE` flips.
 - `selectVar(model, block = , comp = )`: selected features per component and layer → pathway enrichment ([[factor_component_pathway_enrichment]]). keepX=10 per layer gives very short lists → enrichment underpowered (Anagho); size panel for enrichment at tuning ([[diablo_implementation]]).
-- Systematic post-fit read (confidence grade, modules on raw r — circos similarity groups features by component, not biology — graded descriptive biology) → [[diablo_interpretation_protocol]].
+- Systematic post-fit read (confidence grade, modules on raw r — circos similarity groups features by component, not biology — graded descriptive biology) → [[diablo_interpretation_decisions]].
 
 **Source:** Singh2019-wx p.3, p.6; supp p.25-26, p.32; Anagho-Mattanovich2026-ju p.8, p.9; Rohart2017-eg p.12 (Fig 4); pkg source github.com/mixOmicsTeam/mixOmics R/plotDiablo.R, R/circosPlot.R, R/network.R, R/cimDiablo.R, R/plotLoadings.R, NAMESPACE (verified 2026-12-10); pkg docs mixOmics 6.34.0 (installed, verified 2026-12-11)

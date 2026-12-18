@@ -2,7 +2,7 @@
 name: style_volcano
 description: Project-agnostic volcano-plot style — 3-tier adj.P × logFC sign coloring, labelled threshold linetype, descriptive title
 metadata:
-  type: stat-fact
+  type: user-style
 ---
 
 Volcano style for limma results. x = logFC or pct_change, y = -log10(adj.P.Val). 3 significance tiers = adj.P.Val < 0.05 crossed with logFC sign only (no magnitude tiering). Vertical threshold line(s) carry a named `linetype` aesthetic so they appear in a legend; horizontal FDR line stays unlabelled. Title names specific effect/comparison + timepoint(s) + platform ([[rule_plot_titles_and_axes]]).

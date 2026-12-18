@@ -3,6 +3,7 @@ name: limma_toptable_reading
 description: Reading limma output — logFC = fitted coefficient (per unit of the PREDICTOR; interaction = difference of slopes); SE = logFC / t; topTable(sort.by = "none") + rowname check before positional bind with rowData; significance overview = summary(decideTests(efit))
 metadata:
   type: stat-fact
+  kind: reference
 ---
 
 **logFC = coefficient.** `topTable` labels effect column `logFC`. On log-scale data (`logcounts` / a baseline-subtracted assay) it carries log-FC meaning, but as a fitted coefficient, not a simple two-group FC: continuous predictor → slope (logFC per unit of predictor); interaction term (e.g. `<dose_linear>:<moderator_bin>`) → difference of slopes (how per-unit logFC shifts with moderator). Slope in moderator-positive group = main-effect logFC + interaction logFC.

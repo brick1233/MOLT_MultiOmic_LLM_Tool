@@ -20,4 +20,4 @@ Directly relevant for clinical + omics prediction (survival/classification) in b
 - R package blockForest: https://cran.r-project.org/package=blockForest ; GitHub https://github.com/bips-hb/blockForest (GPL-3; paper used v0.2.0).
 - Analysis R code: Additional file 2 (Electronic Appendix). Data: TCGA (https://cancergenome.nih.gov/); pre-processed sets on request.
 
-PDF: Paperpile reference id 5b87c2f2-ae32-4b4c-9a1c-b953d925d5ee (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 5b87c2f2-ae32-4b4c-9a1c-b953d925d5ee (full text read via get_text_content); local `pdfs/Hornung and Wright 2019 - Block Forests - random forests for blocks of clinical and omics covariate data.pdf`

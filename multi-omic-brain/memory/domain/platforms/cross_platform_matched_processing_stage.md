@@ -3,6 +3,7 @@ name: cross_platform_matched_processing_stage
 description: Cross-platform comparison — pull each platform's assay at the same processing stage, expect different units/scale (raw values not comparable), compare via scale-invariant correlation or standardise first, harmonise design column names/levels before binding, confirm compatibility with the user
 metadata:
   type: general-fact
+  kind: data_practice
 ---
 
 When comparing platforms (e.g. mass-spec vs NMR metabolomics), pull each platform's assay at the same processing stage / analytic role (e.g. log-transformed, imputed, QC-cleaned) — `<platform_A_assay>` vs `<platform_B_assay>`, even if the assays are named differently.

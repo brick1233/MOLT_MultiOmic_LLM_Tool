@@ -8,7 +8,9 @@ Stage: single-auditor slugs -> <scratch>/merge3/atoms/<folder>/<slug>.md; multi-
        Tier `refine` list (e.g. style) limits allowed actions; --generalise also allows `fix` + `rename` there (token swaps).
 Apply: copy merge3/atoms/** into memory_root (new files get an index line under their tier/sub heading); renames: delete old
        file, move index line; graveyard slugs -> graveyard_root/<folder>/ with graveyard line, index line dropped, README
-       appended; [[old]] -> [[new]] / [[merged]] -> [[target]] in memory_root + profile link_dirs. Pure graveyard links: by hand."""
+       appended; [[old]] -> [[new]] / [[merged]] -> [[target]] in memory_root + profile link_dirs. Pure graveyard links: by hand.
+       projects/: never staged or rewritten; only [[old]] links relinked (printed "relinked (project)"); links there to
+       pure-graveyard slugs reported as PROJECT DANGLING. Same-slug moves across folders delete the old file."""
 import json, os, re, sys, shutil, collections
 P = json.load(open(sys.argv[1]))
 MR, INDEX, GRAVE = P['memory_root'].rstrip('/'), P['index'], P['graveyard_root']
@@ -99,7 +101,8 @@ if '--apply' in sys.argv:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(os.path.join(dp, f), dst); n += 1
             slug = f[:-3]
-            if slug in cur and cur[slug] != rel:
+            moved = old_of_new.get(slug, {}).get('slug') == slug  # same-slug move: old copy removed below
+            if slug in cur and cur[slug] != rel and not moved:
                 print('SLUG EXISTS ELSEWHERE', slug, cur[slug], '-> check by hand')
             if isnew:
                 r = old_of_new.get(slug)
@@ -109,7 +112,10 @@ if '--apply' in sys.argv:
                     print('NO INDEX HEADING for', folder, '-> add by hand:', index_line(rel, text))
     print('applied', n)
     for r in ren:
-        if r['slug'] in cur and os.path.exists(f'{MR}/{cur[r["slug"]]}') and r['slug'] != r['new_slug']:
+        # remove the old file whenever its path changes (new slug OR same slug in a new folder)
+        new_rel = f'{r["folder"]}/{r["new_slug"]}.md'
+        if r['slug'] in cur and cur[r['slug']] != new_rel and os.path.exists(f'{MR}/{cur[r["slug"]]}') \
+                and os.path.exists(f'{MR}/{new_rel}'):
             os.remove(f'{MR}/{cur[r["slug"]]}')
     gfile = OUT + '/graveyard.json'
     if os.path.exists(gfile) and json.load(open(gfile)):
@@ -133,18 +139,31 @@ if '--apply' in sys.argv:
     relink = {r['slug']: r['new_slug'] for r in ren}
     if os.path.exists(OUT + '/graveyard.json'):
         relink.update({g['slug']: g['target'] for g in json.load(open(OUT + '/graveyard.json')) if g.get('target')})
-    if relink:
-        for root in [MR] + P.get('link_dirs', []):
-            for dp, dn, fn in os.walk(root):
-                for f in fn:
-                    if not f.endswith('.md'):
-                        continue
-                    p = os.path.join(dp, f)
-                    t = open(p).read()
+    # shared memory = tier roots + MEMORY.md + link_dirs; projects/ walked separately: links only, never content
+    PROJ = MR + '/projects'
+    pure_grave = {g['slug'] for g in json.load(open(gfile))} - set(relink) if os.path.exists(gfile) else set()
+    def relink_tree(root, label, skip=None):
+        for dp, dn, fn in os.walk(root):
+            if skip:
+                dn[:] = [d for d in dn if os.path.join(dp, d) != skip]
+            for f in fn:
+                if not f.endswith('.md'):
+                    continue
+                p = os.path.join(dp, f)
+                t = open(p).read()
+                if relink:
                     t2 = re.sub(r'\[\[([a-z][a-z0-9_]+)\]\]', lambda m: f'[[{relink.get(m.group(1), m.group(1))}]]', t)
                     if t2 != t:
                         open(p, 'w').write(t2)
-                        print('relinked', p)
+                        print(f'relinked{label}', p)
+                        t = t2
+                if label:
+                    for s in sorted(set(re.findall(r'\[\[([a-z][a-z0-9_]+)\]\]', t)) & pure_grave):
+                        print('PROJECT DANGLING (graveyarded, no target) -> fix by hand:', p, s)
+    for root in [MR] + P.get('link_dirs', []):
+        relink_tree(root, '', skip=PROJ)
+    if os.path.isdir(PROJ):
+        relink_tree(PROJ, ' (project)')
     print('renamed', len(ren), '| relinked slugs', len(relink), '-> pure graveyards: fix [[links]] by hand (check_memory DANGLING)')
     open(INDEX, 'w').write('\n'.join(idx))
     sys.exit()
@@ -160,8 +179,13 @@ for a in res['audits']:
         x['folder'] = norm_folder(os.path.dirname(paths[x['slug']]) if x['slug'] in paths else x.get('folder'))
         k = tier_of(x['folder'])
         allowed = T[k].get('refine', 'all') if k else 'all'
-        if allowed != 'all' and x['action'] not in allowed and not (GEN and x['action'] in ('fix', 'rename')):
+        # pure move = same slug, new folder, text byte-identical -> never a rewrite, allowed in any tier
+        pure_move = x['action'] == 'rename' and x.get('new_slug') == x['slug'] and x['slug'] in paths \
+            and (x.get('new_text') or '').rstrip() == open(f'{MR}/{paths[x["slug"]]}').read().rstrip()
+        if allowed != 'all' and x['action'] not in allowed and not pure_move and not (GEN and x['action'] in ('fix', 'rename')):
             skipped.append(f'{x["slug"]} {x["action"]} (tier {k} allows {allowed})'); continue
+        if x['action'] == 'merge_into' and not x.get('target'):
+            skipped.append(f'{x["slug"]} merge_into: no target'); continue
         if x['action'] in ('merge_into', 'graveyard'):
             grave.append({kk: x.get(kk, '') for kk in ('slug', 'folder', 'target', 'reason')})
             if x['action'] == 'merge_into' and x.get('new_text'):
@@ -188,8 +212,9 @@ for slug, l in acts.items():
     folder = l[0]['folder']
     old = l[0].get('renamed_from')
     cur_slug = old or slug
+    # same-slug move (old == slug): its own entry is the only one -> not multi
     multi = len(l) > 1 or any(slug == g['slug'] for g in grave) or (old is None and slug in renamed_old) \
-        or (old and len(acts.get(old, [])) > 0)
+        or (old and old != slug and len(acts.get(old, [])) > 0)
     if multi:
         json.dump({'slug': slug, 'folder': folder, 'renamed_from': old,
                    'current': open(f'{MR}/{paths[cur_slug]}').read() if cur_slug in paths else '',

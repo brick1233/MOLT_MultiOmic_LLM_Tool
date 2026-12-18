@@ -3,6 +3,7 @@ name: stat_baseline_not_change_covariate
 description: Use the pre-treatment BASELINE level as a covariate, never the on-treatment change — adjusting for a treatment-affected (post-randomization) variable is mediator/over-adjustment bias
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 As a model covariate use the pre-treatment BASELINE level (e.g. baseline logcounts), never the on-treatment change (e.g. a baseline-subtracted assay). A variable measured after randomization and affected by treatment is a mediator; adjusting for it absorbs part of the treatment effect (over-adjustment / mediator bias). Baseline is fixed before treatment, so it is a clean confounder adjustment. Building the colData column → [[convention_coldata_baseline_covariate]].

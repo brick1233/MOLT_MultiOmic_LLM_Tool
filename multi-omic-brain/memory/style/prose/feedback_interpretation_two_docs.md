@@ -8,7 +8,7 @@ metadata:
 Every interpretation ships as two documents:
 1. Reviewer doc — thorough, methods-heavy: every table, caveat, source. For collaborators, reviewers, LLMs (e.g. `<NN>_interp<parent>_<method>_<variant>.Rmd`).
 2. Reader doc — next script number, for mixed backgrounds who get lost in prose. Order: short general intro (disease, data, method in plain words) → results assessment (model performance, comps side by side) → features moving together (concerted trends, group-level plots) → biology ranked by confidence + agreement with other analyses → brief summary of most interesting findings + next step. Code hidden, short paragraphs, few numbers, figures carry the story (e.g. same dir, `<NN+1>_interp<parent>_<method>_summary.Rmd`).
-Both docs: proteins named readable name followed by code/table label, e.g. "vascular adhesion protein-1 (VAP-1)".
+Both docs: proteins named readable name followed by code/table label, e.g. "interleukin-6 (IL-6)".
 
 Reader-doc figures and tables:
 - Every figure (knit-specific; saved `ggsave` copies for slides follow [[rule_plot_titles_and_axes]] standalone rules): labelled chunk + `fig.cap` (bookdown numbers it); caption says how to read the plot (what a dot is, what each side/direction means) + one line per A./B. panel. Short title + subtitle. Chunk `fig.width`/`fig.height` = `ggsave` size, else HTML default (7 in) cuts titles.

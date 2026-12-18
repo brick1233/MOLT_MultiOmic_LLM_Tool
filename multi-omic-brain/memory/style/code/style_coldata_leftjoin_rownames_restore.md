@@ -1,5 +1,5 @@
 ---
-name: convention_coldata_leftjoin_subject_id
+name: style_coldata_leftjoin_rownames_restore
 description: Merge per-subject metadata into colData(sce) by subject key column via left_join with explicit rownames save/restore; build key table as data.frame not cbind
 metadata:
   type: user-feedback

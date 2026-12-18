@@ -24,4 +24,4 @@ Transferable to bulk cohorts through the groups (sites/batches/conditions) and p
 - Data: GEO GSE87038, GSE97179, GSE121708
 - Supplementary files (Supp Figs S1-S21, Supp Methods, Table S1 comparing factor models) were not read
 
-PDF: Paperpile reference id 4aa28672-9a2c-4569-8878-99e8e8460cca (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 4aa28672-9a2c-4569-8878-99e8e8460cca (full text read via get_text_content); local `pdfs/Argelaguet et al. 2020 - MOFA+ - a statistical framework for comprehensive integration of multi-modal single-cell data.pdf`

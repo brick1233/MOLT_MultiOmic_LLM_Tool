@@ -3,6 +3,7 @@ name: weighted_trend_on_scaled_effects
 description: Weighted regression on per-SD-scaled coefficients needs weight SD^2/SE^2 = 1/SE_scaled^2, i.e. the scaled fit's own SE — coefficients and weights must come from the same fit, never a hybrid
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 Regressing `logFC_i / SD_i` on a predictor: that response has variance `SE_i^2 / SD_i^2` (SE_i = unscaled-fit SE), so weight = `SD_i^2 / SE_i^2`, NOT `1 / SE_i^2`. That weight equals `1 / SE_scaled_i^2`, the scaled fit's own SE — `lmFit` treats the divisor as fixed, dividing every SE by the same `SD_i`.

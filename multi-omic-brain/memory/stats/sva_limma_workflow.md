@@ -3,6 +3,7 @@ name: sva_limma_workflow
 description: sva-with-limma for pooled multi-study case-control — derived features (e.g. <unit_col> == "%") excluded from the basis for arrayWeights/duplicateCorrelation/sva; mod/mod0, num.sv (be+leek), SVs into colData SV1.. then rebuilt design → lmFit; SV count changes hit count
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 **Why sva over a study term.** Pooled multi-study case-control → batch via `sva`, not explicit study fixed effect (`<study_col>` term): study term burns df / loses power, can't capture unmeasured technical confounders; sva estimates minimum set of orthogonal surrogate factors absorbing batch-like variation → disease term (`<exposure>`, e.g. case vs control `<outcome_factor>`) estimated cleanly across pooled cohort. Motivation check: `plotReducedDim(sce, "PCA"/"TSNE", colour_by = "<study_col>")` on scaled non-derived assay — samples separate by study in early PCs → between-study batch dominates, adjust. General batch options (ComBat, removeBatchEffect, design terms) → [[batch_and_confounder_adjustment]].

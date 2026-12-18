@@ -25,4 +25,4 @@ Most useful parts: troubleshooting (MOFA convergence, poor DIABLO accuracy, no e
 - Python: gseapy, pandas, numpy, scipy, matplotlib, seaborn.
 - Docs: biofam.github.io/MOFA2 ; mixomics.org (DIABLO tutorial https://mixomics.org/mixdiablo/).
 
-PDF: Paperpile reference id 936efb79-0d02-011f-a6a7-95bbba3b1ea5 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 936efb79-0d02-011f-a6a7-95bbba3b1ea5 (full text read via get_text_content); local `pdfs/Anagho-Mattanovich et al. 2026 - Protocol for integrating and interpreti ... ata combining unsupervised and supervised data integrating approaches.pdf`

@@ -18,4 +18,4 @@ Reference implementation of a GAT patient-similarity-graph classifier for superv
 Code + training data: https://github.com/MezbahJUCSE39/MOGAT (PyTorch + torch-geometric 2.1.0.post1; scripts mogat1.py, mogat2.py, lib/module2.py; no license file seen). Supplementary: https://www.mdpi.com/article/10.3390/ijms25052788/s1 (not read). Raw data: TCGA-BRCA via GDC portal; METABRIC via cBioPortal.
 Repo deviates from paper: heads=1, raw features appended to embeddings, test set apparently used as validation for early stopping (see atoms `mogat_implementation`).
 
-PDF: Paperpile reference id b7230b57-5131-00fc-bf9e-31452deec155 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id b7230b57-5131-00fc-bf9e-31452deec155 (full text read via get_text_content); local `pdfs/Tanvir et al. 2024 - MOGAT - A multi-omics integration framework using graph attention networks for cancer subtype prediction.pdf`

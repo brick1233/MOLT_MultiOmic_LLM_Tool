@@ -3,6 +3,7 @@ name: rho_across_correlated_features_needs_permutation
 description: Correlation (or sign-concordance count) between two effect vectors across correlated features has no valid parametric p-value — features aren't independent; use a permutation null
 metadata:
   type: stat-fact
+  kind: pitfall
 ---
 
 Spearman rho (or binomial sign-opposition test) across N correlated features — e.g. 249 Nightingale measures, heavily collinear lipoprotein blocks — treats N as independent observations; effective N far smaller, so cor.test / binom.test p is anti-conservative and invalid. Valid null = permute sample labels, re-fit the model, recompute rho; preserves feature correlation. Two-study summary-stat version (no individual data) → [[reference_tradetools_bivariate]].

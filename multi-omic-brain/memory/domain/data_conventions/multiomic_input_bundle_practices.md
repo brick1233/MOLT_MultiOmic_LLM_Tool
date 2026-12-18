@@ -3,6 +3,7 @@ name: multiomic_input_bundle_practices
 description: Practices for de-identified multi-omic input bundles — covariates-retained vs regressed version per bundle, one object per block + feature annotation, batch→filter→subset→z-norm order, drop constant features, variance screen never on z-normed data, deID key kept off-repo, load one file at a time; layout is one practice, never enforced on new input
 metadata:
   type: general-fact
+  kind: data_practice
 ---
 
 Bundle = de-identified samples × features block list for multi-omic tools; one directory per bundle, each a sample flavour (e.g. omics only; omics + phenotype set 1; omics + phenotype set 2). Samples = subjects (`<subject_key>`) matched across every platform/score in the bundle.

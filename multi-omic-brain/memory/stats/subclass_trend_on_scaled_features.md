@@ -3,6 +3,7 @@ name: subclass_trend_on_scaled_features
 description: Correlating effects against an ordered sub-class property (e.g. lipoprotein particle size) must use the per-feature SD-scaled fit — unscaled coefficients inherit any abundance gradient along the same axis as bias; inverse-variance weights from the same scaled fit; adjust within class
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 Correlating a treatment/disease effect against an ordered sub-class property (e.g. lipoprotein particle SIZE: does the effect grow as particles get larger?) runs on the per-feature SD-normalised fit, not the unscaled one. When sub-classes differ systematically in abundance along that ordering (e.g. small lipoprotein particles are naturally far more abundant than large ones), unscaled coefficients carry an abundance gradient running along the same axis as the ranking — an unscaled effect-vs-rank correlation partly re-reports that gradient rather than a rank-dependent response.

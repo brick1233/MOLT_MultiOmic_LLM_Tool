@@ -21,4 +21,4 @@ Bulk clinical cohort (N = 200, partially missing views), close to the tool's tar
 - CLL data: EGA EGAS00001001746; R data tables http://pace.embl.de/
 - scMT data: GEO GSE74535
 
-PDF: Paperpile reference id 9f1aadb2-acb1-4d61-ac29-8a4ac0f8a644 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 9f1aadb2-acb1-4d61-ac29-8a4ac0f8a644 (full text read via get_text_content); local `pdfs/Argelaguet et al. 2018 - Multi-Omics Factor Analysis-a framework for unsupervised integration of multi-omics data sets.pdf`

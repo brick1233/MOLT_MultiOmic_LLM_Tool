@@ -20,4 +20,4 @@ Gives sparsification/similarity tuning, resampling design and DIABLO comparison 
 - Data: TCGA PanCancer Survival benchmark (Synapse syn1710282); TCGA BRCA 2012; GEO GSE40732 (asthma)
 - Pathways: http://download.baderlab.org/EM_Genesets/February_01_2018/Human/symbol/Human_AllPathways_February_01_2018_symbol.gmt
 
-PDF: Paperpile reference id bc7f2a65-2935-4a4b-b848-3df6ec216b4b (full text read via get_text_content); no local copy
+PDF: Paperpile reference id bc7f2a65-2935-4a4b-b848-3df6ec216b4b (full text read via get_text_content); local `pdfs/Pai et al. 2019 - netDx - interpretable patient classification using integrated patient similarity networks.pdf`

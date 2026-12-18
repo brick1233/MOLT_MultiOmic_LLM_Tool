@@ -40,7 +40,7 @@ Config files make factual claims about the filesystem — "10 project skills", "
 2.  Correct the claim to match disk, or delete the claim if it is the kind of detail that will rot again immediately.
 3.  Prefer claims that don't rot. "one folder per skill" survives; "10 skills" needs maintenance every time a skill is added.
 
-This is the general form of the README-rot caveat in `CLAUDE.md`: treat existing config content as a lead to verify, not a fact to preserve.
+Treat existing config content as a lead to verify, not a fact to preserve.
 
 **Cross-file consistency set** — must agree with each other and disk: `CLAUDE.md`, any `README.*`, `settings*.json`, `.claude/skills/`. Never depend on a path outside the tool directory. No skill/atom counts in config; they rot.
 
@@ -56,7 +56,7 @@ This is the general form of the README-rot caveat in `CLAUDE.md`: treat existing
 
 -   Remove permission entries for paths/tools that no longer exist; keep the allowlist minimal.
 -   Any `hooks` registration must point at a script inside the tool directory.
--   **Validate before writing.** Parse the proposed JSON (`python3 -c 'import json,sys; json.load(open(sys.argv[1]))'` or equivalent) and confirm it parses. A malformed settings file silently drops its permissions and hooks.
+-   **Validate before writing.** Parse the proposed JSON (`python3 -I -m json.tool <file>`) and confirm it parses. A malformed settings file silently drops its permissions and hooks.
 -   Hooks are read at session start. State plainly in the report that a hook change takes effect **next session**, not the running one.
 
 ## Compression rules (mirror CLAUDE.md caveman scope split)

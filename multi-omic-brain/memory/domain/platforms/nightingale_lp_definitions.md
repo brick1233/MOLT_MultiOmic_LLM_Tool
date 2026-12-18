@@ -3,6 +3,7 @@ name: nightingale_lp_definitions
 description: Nightingale lipoprotein-particle (LPP) acronym dictionary + rowname parse — 14 size-ordered particles across VLDL/IDL/LDL/HDL + constituent codes P/L/PL/CE/C/FC/TG/FA; canonical source ukbnmr::nmr_info; XXL_VLDL is a chylomicron/VLDL mix, not a clean VLDL rung; FA = derived fatty-acid-chain conc. per particle (CE+2PL+3TG); parse by token position, drop `_pct` first
 metadata:
   type: general-fact
+  kind: platform_fact
 ---
 
 Nightingale lipoprotein-particle (LPP) naming. Rows are `<particle>_<constituent>`.

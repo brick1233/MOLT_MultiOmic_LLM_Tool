@@ -2,7 +2,7 @@
 name: strategy_slurm_chunked_array
 description: Bundle large resampling/permutation jobs as a self-contained folder for a SLURM cluster or collaborator — per-iteration seeds, chunked array tasks (unit × block), skip-existing + atomic writes, single-thread BLAS, modest footprint, login-node merge with completeness checks
 metadata:
-  type: general-fact
+  type: user-feedback
 ---
 
 Way to bundle embarrassingly parallel work (permutation, bootstrap, simulation) so it runs identically on laptop, cluster, or a collaborator's machine.

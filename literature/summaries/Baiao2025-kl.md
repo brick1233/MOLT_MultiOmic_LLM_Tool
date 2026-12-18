@@ -16,4 +16,4 @@ Main value = statistical framework (objectives, VAE loss terms, MoE/PoE, MMD, ad
 ## Code/data availability
 Review; no new data or code ("No new data were generated or analyzed in this review"). No supplementary files listed. Only software pointers in text: MultiVI in scvi-tools; web-rMKL web server. Package/function pointers in atoms marked "pkg pointer not from source" come from general knowledge, not this paper.
 
-PDF: Paperpile reference id 138575f3-40be-0857-a5d6-66a88ccdb9d4 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 138575f3-40be-0857-a5d6-66a88ccdb9d4 (full text read via get_text_content); local `pdfs/Baião et al. 2025 - A technical review of multi-omics data integration methods - from classical statistical to deep generative approaches.pdf`

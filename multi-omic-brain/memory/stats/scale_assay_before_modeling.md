@@ -3,6 +3,7 @@ name: scale_assay_before_modeling
 description: Per-feature scaled fit is for effect-size display and "pronounced relative to own dispersion" comparisons — row z-score for absolute-level assays, SD-only no centering for baseline-subtracted (per-patient change) assays; all inference plus arrayWeights/sva/duplicateCorrelation stay unscaled
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 Two fits, distinct jobs.

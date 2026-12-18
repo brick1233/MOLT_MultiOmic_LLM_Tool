@@ -29,4 +29,4 @@ Direct guide for the tool's DIABLO pipelines: design choice (null/full/0.1), kee
 - Supplement: parameter settings per method (ncomp, keepX, design, scheme, mode, init, tol, max.iter), no R code.
 - Data: benchmark cancer sets from http://compbio.cs.toronto.edu/SNF/SNF/Software.html (Wang 2014); TCGA BRCA level 3 (2015_11_01) from firebrowse.org; asthma microarray GSE40240; metabolites by Metabolon.
 
-PDF: Paperpile reference id 92e2f7c4-8a39-090b-bd7d-cd24bdccdd1e (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 92e2f7c4-8a39-090b-bd7d-cd24bdccdd1e (full text read via get_text_content); local `pdfs/Singh et al. 2019 - DIABLO - an integrative approach for identifying key molecular drivers from multi-omics assays.pdf`

@@ -3,6 +3,7 @@ name: cross_platform_feature_as_scaled_predictor
 description: Cross-platform association (e.g. SomaScan protein → metabolites): one feature's values from platform A scale()d into platform-B SCE's colData, entered as continuous predictor so coef = per-SD-of-that-feature; B features stay outcomes
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 Integrating one feature from another platform into a per-feature model (e.g. a SomaScan protein into a metabolite model): pull that feature's row from the source SCE's `logcounts`, transpose to one value per sample, `scale()` it, assign into the target SCE's `colData` as its own column. Enters `model.matrix` as continuous covariate alongside usual confounders; `topTable(coef = <that column>)` = effect of interest, adjustment terms are not.

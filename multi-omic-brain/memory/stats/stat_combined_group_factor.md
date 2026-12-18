@@ -3,6 +3,7 @@ name: stat_combined_group_factor
 description: Extra categorical covariates complicate main-outcome model → collapse into one combined group factor of all level combinations (e.g. <case>-<stratumA>, <case>-<stratumB>, <ctrl>-<stratumA>, <ctrl>-<stratumB>), fit ~0 + group, pull effects via contrasts
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 Additional categorical covariates (e.g. `<stratum_covariate>`) make main outcome (e.g. case vs control `<outcome_factor>`) hard to model — unbalanced cross-tab, outcome entangled with covariate, awkward interaction coefs. Possible solution: combine into one factor of all level combinations (e.g. `<case>-<stratumA>`, `<case>-<stratumB>`, `<ctrl>-<stratumA>`, `<ctrl>-<stratumB>`), fit `~0 + group`, define effects in `makeContrasts`:

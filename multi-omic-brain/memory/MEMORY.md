@@ -1,10 +1,10 @@
 # Memory Index
 
-Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: dedup across folders, shared atoms generalised, project facts only in `projects/`). `methods/` = multi-omic integration methods atoms from sources in `literature/summaries/` (list: literature/README.md), harvested 2026-12-10 (batch 1) + 2026-12-11 (batch 2, 17 papers; audit same day) + 2026-12-13 (batch 3, SomaModules); subfolders method_selection, preprocessing, multiblock_pls, matrix_factorization, kernel_ensemble, network_prior_knowledge, deep_learning, evaluation. Per method: `<method>_use_case` (when/why), `<method>_implementation` (package, steps, data needs), `<method>_framework` (stats model, assumptions, limits). Some families (MF, probabilistic, kernel, similarity network, survival) have one `<family>_family_use_case` instead of per-method use cases; cross-method atoms (benchmark verdicts, pipelines, pitfalls, protocol pointers) stand alone. `stats/` = general statistical conventions (non-literature); `domain/` = data-platform + input-bundle conventions (curated from hub import 2026-12-13); `style/` = user code/figure/prose style + working preferences. Per-project memory: `projects/<project>/MEMORY.md`, listed under `## projects`. Removed atoms → `../graveyard_memory/` (never loaded; hub-import removals in `hub_import/`). Open audit items → `## review`.
+Tool memory root. Sweeps: 2026-12-13 pre-deployment (whole-memory audit: dedup across folders, shared atoms generalised, project facts only in `projects/`); 2026-12-16 rot generalisation; 2026-12-18 audit fixes (leaked study examples, tier moves, `metadata.kind`). `methods/` = multi-omic integration methods atoms from sources in `literature/summaries/` (list: literature/README.md), harvested 2026-12-10 (batch 1) + 2026-12-11 (batch 2, 17 papers; audit same day) + 2026-12-13 (batch 3, SomaModules); subfolders method_selection, preprocessing, multiblock_pls, matrix_factorization, kernel_ensemble, network_prior_knowledge, deep_learning, evaluation. Per method: `<method>_use_case` (when/why), `<method>_implementation` (package, steps, data needs), `<method>_framework` (stats model, assumptions, limits). Some families (MF, probabilistic, kernel, similarity network, survival) have one `<family>_family_use_case` instead of per-method use cases; cross-method atoms (benchmark verdicts, pipelines, pitfalls, protocol pointers) stand alone. `stats/` = general statistical conventions (non-literature); `domain/` = data-platform + input-bundle conventions; `style/` = user code/figure/prose style + working preferences. Per-project memory: `projects/<project>/MEMORY.md`, listed under `## projects`. Removed atoms → `../graveyard_memory/` (never loaded). Open audit items → `## review`.
 
 ## review
 
-- [Memory discrepancies for review](memory_discrepancies_for_review.md) — check_memory false positives, deferred SomaModules decisions, deferred sweep rulings; read at memory-refine pre-check
+- [Memory discrepancies for review](memory_discrepancies_for_review.md) — open check_memory findings + deferred decisions; none open 2026-12-18; read at memory-refine pre-check
 
 ## methods
 
@@ -22,7 +22,6 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [MOFA + DIABLO combined workflow](methods/method_selection/unsupervised_then_supervised_workflow.md) — parallel unsupervised + supervised on same blocks, enrichment; protocol resources
 - [Supervised method selection guideline](methods/method_selection/supervised_integration_method_selection_guideline.md) — per-block ANOVA → RF / SIDA / DIABLO / PIMKL-netDx
 - [Survival multi-omics learner choice](methods/method_selection/survival_multiomics_family_use_case.md) — naive vs block-aware vs clinical-favoring; blockForest, CoxBoost-fav, IPF-/priority-Lasso by goal; always clinical Cox baseline
-- [limma use case](methods/method_selection/limma_use_case.md) — per-omic feature-wise linear model + EB for DE under any design at small n; integration baseline, footprint input; not prediction
 - [PKN causal vs statistical integration](methods/method_selection/prior_knowledge_network_integration_vs_statistical.md) — COSMOS/CARNIVAL vs MOFA/DIABLO vs footprint vs TieDIE decision cues
 - [Anchor triangulation](methods/method_selection/anchor_feature_triangulation.md) — families not arms, 3 agreement tests, conditional permutation
 - [Supervised benchmark verdict](methods/method_selection/supervised_benchmark_verdict.md) — Novoloaca median MCC across 8 methods, sims + TCGA/RV144/COVID19; earlier benchmark verdicts
@@ -44,6 +43,7 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [Integrative multi-omic imputation](methods/preprocessing/integrative_multiomics_imputation.md) — cross-omic imputation families (TWAS GReX, transfer learning, MI-MFA/LF-IMVC/MOFA); sample-overlap rule (home)
 - [limma framework](methods/preprocessing/limma_framework.md) — per-feature linear model, EB moderated variances (trend, robust), weights, consensus blocking, moderated t/F, TREAT, why no permutation
 - [limma implementation](methods/preprocessing/limma_implementation.md) — plotMDS → voom/normalize → design → weights → duplicateCorrelation → lmFit → eBayes → topTable/treat; 3.66.0 defaults + pitfalls
+- [limma use case](methods/preprocessing/limma_use_case.md) — When to pick limma — per-omic univariate feature-wise linear models + empirical Bayes for DE/association under any design at small n; baseline/companion to…
 
 ### multiblock_pls
 - [DIABLO use case](methods/multiblock_pls/diablo_use_case.md) — supervised N-integration, categorical Y, correlated+discriminative panel; vs unsupervised, concat/ensemble, SIDA, MOGONET
@@ -55,7 +55,6 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [DIABLO missing data](methods/multiblock_pls/diablo_missing_data_imputation.md) — filter features >50% then samples, KNN, mask-CV check, half-min MNAR; MOFA-vs-DIABLO thresholds pointer
 - [DIABLO multilevel + modules](methods/multiblock_pls/diablo_multilevel_and_modules.md) — mDIABLO within-subject blocks; eigengene pathway blocks
 - [DIABLO result interpretation](methods/multiblock_pls/diablo_result_interpretation.md) — plotDiablo, plotIndiv, plotLoadings, circosPlot 0.7, network 0.4, cimDiablo; enrichment of selected features
-- [DIABLO interpretation protocol](methods/multiblock_pls/diablo_interpretation_protocol.md) — post-fit decisions: no re-fit, descriptive biology no ORA, raw-r modules not circos, confidence thresholds, A–U grades; runbook pointer
 - [DIABLO interpretation implementation](methods/multiblock_pls/diablo_interpretation_implementation.md) — template setup/params, permutation + sister-run specifics, annotation/grading agent lessons, 2026-12-13 validation record
 - [DIABLO poor-performance troubleshooting](methods/multiblock_pls/diablo_poor_performance_troubleshooting.md) — keepX 20–50, design, ncomp 3–4, replicates, batch, weak signal
 - [DIABLO benchmark results](methods/multiblock_pls/diablo_benchmark_results.md) — Singh simulation, TCGA, PAM50 errors, asthma AUC; Novoloaca DIABLO-specific MCC drop; breast.TCGA reference run
@@ -87,6 +86,7 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [Block-penalized Lasso framework](methods/multiblock_pls/block_penalized_lasso_framework.md) — penalized Cox for multi-omics: Lasso, two-step IPF-Lasso, priority-Lasso, sparse group Lasso, GRridge; objectives, limits
 - [IPF-Lasso implementation](methods/multiblock_pls/ipf_lasso_implementation.md) — glmnet cv.glmnet cox + penalty.factor; ipflasso cvr / cvr.adaptive / cvr2.ipflasso; Herrmann two-step settings, failure modes
 - [Priority-Lasso implementation](methods/multiblock_pls/priority_lasso_implementation.md) — prioritylasso() signature/defaults, block priority order, unpenalized clinical block, cvoffset, blockwise missing data
+- [diablo interpretation decisions](methods/multiblock_pls/diablo_interpretation_decisions.md) — Post-fit DIABLO interpretation decisions — read-only on fitted block.splsda, descriptive biology (no ORA/GSEA), modules on raw r not circos similarity,…
 
 ### matrix_factorization
 - [Matrix factorisation family use case](methods/matrix_factorization/matrix_factorization_family_use_case.md) — when MF (JIVE/jNMF/intNMF/LIGER/UINMF); member per goal; switch on missingness/uncertainty/nonlinearity
@@ -234,7 +234,6 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [Cross-platform matched processing stage](domain/platforms/cross_platform_matched_processing_stage.md) — compare platforms at the same processing stage; units/scale differ; scale-invariant agreement
 
 ### data_conventions
-- [colData left_join by subject ID](domain/data_conventions/convention_coldata_leftjoin_subject_id.md) — save/restore rownames around left_join; key via data.frame()
 - [Baseline covariate into colData](domain/data_conventions/convention_coldata_baseline_covariate.md) — per-subject baseline logcounts level filled by ID loop, stopifnot no NA
 - [Zero-scale longitudinal assay](domain/data_conventions/convention_zero_scale_longitudinal.md) — per-subject baseline subtraction into a separate change assay
 - [SCE container convention](domain/data_conventions/sce_container_convention.md) — SCE for any omics, features × samples, extract-modify-reassign, dim() around subsets
@@ -266,7 +265,7 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [Variant branch suffix tagging](style/code/style_variant_branch_suffix_tagging.md) — one token on every column/object/dir/file of a re-analysis branch
 - [Output conventions](style/code/style_output_conventions.md) — paste0 path locals off res_path, dir.create recursive, `<NN>_` every write, `.RDS`, binary = truth, CSV separate
 - [NA neutralized, never silently imputed](style/code/style_na_neutralized_never_imputed.md) — complete.obs/na.rm/which()/na_col; imputation only with stated reason
-- [Key on row index, not resolved ID](style/code/pitfall_key_on_row_index_not_resolved_id.md) — resolved IDs collide; merge on 1-based source row_id
+- [style coldata leftjoin rownames restore](style/code/style_coldata_leftjoin_rownames_restore.md) — Merge per-subject metadata into colData(sce) by subject key column via left_join with explicit rownames save/restore; build key table as data.frame not cbind
 
 ### figures
 - [Plot titles and axes](style/figures/rule_plot_titles_and_axes.md) — explicit concise title (effect + timepoint + platform), axis labels, units; knitted doc → fit doc width, overflow → subtitle/caption; saved file/slide → size export to fit; "A./B." prefixes for versions + facet panels
@@ -298,6 +297,7 @@ Tool memory root. Final pre-deployment sweep 2026-12-13 (whole-memory audit: ded
 - [SLURM chunked array](style/workflow/strategy_slurm_chunked_array.md) — self-contained bundle, per-iteration seeds, chunked resumable arrays, single-thread BLAS, login-node merge
 - [Protocols project-agnostic](style/workflow/rule_protocols_project_agnostic.md) — no project names/IDs/numbers/host paths/default author in multi-omic-brain/protocols/; units = samples; project facts → projects/
 - [Settled rulings](style/workflow/feedback_settled_rulings_not_reraised.md) — kept sample = never relitigated; reader docs state it + reason kept
+- [pitfall key on row index not resolved id](style/workflow/pitfall_key_on_row_index_not_resolved_id.md) — Never key merges on an identifier resolved through different routes; key on the original 1-based row index
 
 ## projects
 None yet — `touch` adds one line per new project (`projects/<project>/MEMORY.md`).

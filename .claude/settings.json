@@ -2,10 +2,19 @@
   "permissions": {
     "allow": [
       "Bash(Rscript *)",
+      "Bash(python3 -I /private/tmp/*/check_memory.py *)",
+      "Bash(python3 -I /private/tmp/*/list_units.py *)",
+      "Bash(python3 -I /private/tmp/*/stage_refine.py *)",
+      "Bash(python3 -I /private/tmp/*/summarize_refine.py *)",
+      "Bash(python3 -I /private/tmp/*/merge_atomize.py *)",
+      "Bash(python3 -I /private/tmp/*/merge_discover.py *)",
+      "Bash(python3 -I /private/tmp/*/scan_rot.py *)",
       "Read(//tmp/**)",
       "Read(//private/tmp/**)",
       "Edit(//tmp/**)",
-      "Edit(//private/tmp/**)"
+      "Edit(//private/tmp/**)",
+      "WebFetch(domain:www.ebi.ac.uk)",
+      "WebFetch(domain:www.biorxiv.org)"
     ],
     "deny": [
       "Edit(./.claude/memory/**)",
@@ -18,11 +27,6 @@
       "/private/tmp"
     ]
   },
-  "claudeMdExcludes": [
-    "**/<main_prj_dir>/*/CLAUDE.md",
-    "**/<main_prj_dir>/*/.claude/CLAUDE.md",
-    "**/<main_prj_dir>/*/.claude/CLAUDE.local.md"
-  ],
   "autoMemoryEnabled": false,
   "plansDirectory": "./.claude/plans",
   "sandbox": {
@@ -35,6 +39,25 @@
       "denyRead": ["~/"],
       "allowRead": ["./", "~/Library/R", "~/.claude"]
     },
-    "network": { "allowedDomains": [], "strictAllowlist": true }
+    "network": {
+      "strictAllowlist": true,
+      "allowedDomains": [
+        "www.ebi.ac.uk",
+        "europepmc.org",
+        "www.ncbi.nlm.nih.gov",
+        "pmc.ncbi.nlm.nih.gov",
+        "www.biorxiv.org",
+        "arxiv.org",
+        "academic.oup.com",
+        "www.nature.com",
+        "link.springer.com",
+        "bmcbioinformatics.biomedcentral.com",
+        "genomebiology.biomedcentral.com",
+        "journals.plos.org",
+        "www.embopress.org",
+        "www.frontiersin.org",
+        "www.mdpi.com"
+      ]
+    }
   }
 }

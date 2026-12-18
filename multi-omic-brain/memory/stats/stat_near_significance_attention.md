@@ -3,6 +3,7 @@ name: stat_near_significance_attention
 description: Nominal p < 0.05 AND adj p 0.05–0.10 = near-significant → possible signal, exact value + robustness, never a hit; clear nulls → likely unrelated axis, not proven absence
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 0.05 cutoff = convention, not boundary in data; some leeway.

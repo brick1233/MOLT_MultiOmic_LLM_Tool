@@ -24,4 +24,4 @@ Transferable: grouped/synchronized nested CV, block ablation, bootstrap feature 
 
 Datasets and scripts: https://nalab.stanford.edu/multiomics-pregnancy/ (language not stated in paper). Supplementary data at Bioinformatics online (not attached).
 
-PDF: Paperpile reference id e34c51e6-d61e-4e8a-bf2b-63b288f7cbe8 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id e34c51e6-d61e-4e8a-bf2b-63b288f7cbe8 (full text read via get_text_content); local `pdfs/Ghaemi et al. 2019 - Multiomics modeling of the immunome, transcriptome, microbiome, proteome and metabolome adaptations during human pregnancy.pdf`

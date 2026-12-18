@@ -44,7 +44,7 @@ def ident_like(tok):
 
 hits, idents, pkgs, words, libs = [], collections.defaultdict(set), set(), set(), set()
 for k, t in T.items():
-    for dp, dn, fn in os.walk(t['root']):
+    for dp, dn, fn in os.walk(t.get('root', MR + '/' + k)):
         for f in sorted(fn):
             if not f.endswith('.md') or f == 'MEMORY.md':
                 continue

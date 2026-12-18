@@ -5,7 +5,7 @@ metadata:
   type: stat-fact
 ---
 
-Runbook (steps, inputs, file-gated stages, output columns, grading table, agent briefs) → `multi-omic-brain/protocols/diablo_interpretation_protocol.md`; decisions + read thresholds → [[diablo_interpretation_protocol]]. This atom = template setup + lessons beyond the runbook.
+Runbook (steps, inputs, file-gated stages, output columns, grading table, agent briefs) → `multi-omic-brain/protocols/diablo_interpretation_protocol.md`; decisions + read thresholds → [[diablo_interpretation_decisions]]. This atom = template setup + lessons beyond the runbook.
 
 **Setup:** copy `multi-omic-brain/protocols/diablo_interpretation_template.Rmd` into the analysis project per the analysis-layout/naming convention (local config; interpretation script named after its parent run, own output dir). Edit only YAML params (`version_dir`, `interp_run`, `final_run`, `sister_runs`), `Project Config!` chunk (outcome_label, folds/dist/seed = final script's, signature_features, annotation_rowData + annotation_cols per block, derived_pattern), Step 0 prose, `INTERP_*`. Frame first: final run + why, sister runs = checks not competitors; unclear → ask user. Inputs = each fitted run's results dir (runbook step 4); ncomp ≥ 2; sister runs same samples, same order. Stages gated on curated CSVs in the version's info dir (runbook step 8).
 

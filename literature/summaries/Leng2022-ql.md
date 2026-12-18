@@ -16,4 +16,4 @@ Also a reusable protocol for evaluating embeddings (JI, C-index, silhouette, DB,
 - Simulated data: R package InterSIM.
 - Cancer clustering benchmark: http://acgt.cs.tau.ac.il/multi_omic_benchmark/download.html (Rappoport & Shamir 2018).
 
-PDF: Paperpile reference id 52b37b6b-3238-4119-b48a-c48d89643c90 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 52b37b6b-3238-4119-b48a-c48d89643c90 (full text read via get_text_content); local `pdfs/Leng et al. 2022 - A benchmark study of deep learning-based multi-omics data fusion methods for cancer.pdf`

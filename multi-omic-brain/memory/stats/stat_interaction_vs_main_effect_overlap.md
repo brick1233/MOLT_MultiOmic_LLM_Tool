@@ -3,6 +3,7 @@ name: stat_interaction_vs_main_effect_overlap
 description: Interaction hits may re-read a main effect — correlate interaction coefs with each main effect across features before calling synergy/antagonism
 metadata:
   type: stat-fact
+  kind: pitfall
 ---
 
 Interaction term count (e.g. `A * B`, n up-hits) not self-interpreting. Correlate interaction coefficients across features with each main effect. Substantial r (e.g. 0.57 → ~1/3 shared variance) = interaction partly re-reads that main effect, not distinct modification.

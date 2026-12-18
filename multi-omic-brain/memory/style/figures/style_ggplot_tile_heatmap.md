@@ -2,7 +2,7 @@
 name: style_ggplot_tile_heatmap
 description: Simple ggplot geom_tile heatmap for a small labelled contrast×feature grid — manual factor ordering, diverging muted red/blue, optional in-tile % labels; the un-clustered alternative to style_complexheatmap
 metadata:
-  type: stat-fact
+  type: user-style
 ---
 
 Simple ggplot `geom_tile` heatmap for a SMALL labelled grid (contrast × metabolite/feature), no clustering — un-clustered alternative to [[style_complexheatmap]]. Rows manually ordered by a chosen contrast's logFC, locked via `factor(levels=)` — `<feature_id_col>` = whatever signal is measured; `melt` long over contrast columns compared side by side; diverging `scale_fill_gradient2` muted red/blue centered 0. Optional in-tile value labels via `geom_text` + `guides(fill="none")`; `(2^logFC-1)*100` for % change. x-axis names contrast/state (ticks = group tested); effect magnitude = fill color, NOT axis — relabel raw column-name levels to readable names via `scale_x_discrete(labels=)`. Title/axes/units per [[rule_plot_titles_and_axes]]: color-only version (no `geom_text`) keeps fill legend, titled with units (`logFC (log2 fold-change)` or `% change`). `theme_bw()` below = EDA stage; final → [[style_theme_classic_default]].

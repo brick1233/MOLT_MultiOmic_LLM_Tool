@@ -80,7 +80,7 @@ const VERDICT_SCHEMA = { type: 'object', properties: {
 
 function discoverPrompt(u) {
   const t = TIERS[u.tier] || {}
-  return `You independently audit memory unit ${u.folder} (tier ${u.tier}, verify mode ${t.verify || 'pdf'}) for ROT. Read EVERY atom in ${MR}/${u.folder} (recursively).
+  return `You independently audit memory unit ${u.folder} (tier ${u.tier}, verify mode ${t.verify || 'pdf'}) for ROT. Read EVERY atom in ${MR}/${u.folder} ${u.root_only ? '(only files directly in this folder)' : '(recursively)'}.
 ${COMMON}
 You get no prior term list on purpose: find rot from the categories alone. For each hit decide whether it is a public platform/vendor fact — only with evidence (installed package export or reference table, citekey + page in ${abs(P.literature_dir)}, vendor URL). No evidence → evidence_public "none" (a generalise candidate, never a silent delete).
 ${u.tier === 'style' ? 'style tier: preferences are NOT rot; report only example tokens (identifiers, labels, platform names in examples) and outside-source pointers.' : ''}
@@ -91,7 +91,7 @@ new_categories: rot patterns the categories miss, described generically (no toke
 
 function rewritePrompt(u, slugs) {
   const t = TIERS[u.tier] || {}
-  return `You generalise rot in memory unit ${u.folder} (tier ${u.tier}). Atoms to rewrite: ${slugs.join(', ')} (read each in full, plus neighbours/merge candidates you name).
+  return `You generalise rot in memory unit ${u.folder} (tier ${u.tier}). Atoms to rewrite (paths relative to ${MR}/${u.folder}/, .md omitted): ${slugs.join(', ')} (read each in full, plus neighbours/merge candidates you name).
 ${COMMON}
 USER-CONFIRMED rot terms for this run (token → placeholder / move), public facts to keep, study-analysis decisions:
 ${JSON.stringify(args.terms, null, 1)}
@@ -101,7 +101,7 @@ Rules:
 - No new general claims beyond what the original supports; if a generalisation needs an extra claim, label it "inference (not in source)".
 - Study-analysis atoms: action rename (new_slug, target_folder if the home tier differs) or merge_into an existing general atom (new_text = full merged target).
 - Atom empty after stripping → graveyard.
-- Frontmatter name == slug (new_slug for rename); description regenerated to the general content; keep metadata type; Source line per tier rule (${t.source || 'required'}).
+- Frontmatter name == slug (new_slug for rename); description regenerated to the general content; keep metadata type and kind; Source line per tier rule (${t.source || 'required'}).
 - [[links]] to renamed/merged slugs: point to the NEW slug in your text; stage applies relinks elsewhere.
 ${u.tier === 'style' ? '- style tier: only example tokens and outside-source pointer lines may change; preference wording stays byte-identical otherwise.' : ''}
 Return actions with dropped = list of each specific removed/replaced.`
@@ -128,8 +128,14 @@ if (args.mode === 'discover') {
 }
 
 phase('Rewrite')
-const work = args.units.filter(u => (args.atoms[u.folder] || []).length)
-const rew = await parallel(work.map(u => () => agent(rewritePrompt(u, args.atoms[u.folder]), { label: `rewrite:${u.folder}`, phase: 'Rewrite', schema: REWRITE_SCHEMA, agentType: 'general-purpose' })))
+// args.atoms keys = atom folders (e.g. domain/platforms); a unit covers its folder and every subfolder under it
+const strip = f => (f || '').replace(/^\.\//, '').replace(/\/+$/, '')
+const covers = (u, k) => strip(k) === strip(u.folder) || (!u.root_only && strip(k).startsWith(strip(u.folder) + '/'))
+const slugsOf = u => Object.keys(args.atoms).filter(k => covers(u, k)).flatMap(k => args.atoms[k].map(s => strip(k) === strip(u.folder) ? s : `${strip(k).slice(strip(u.folder).length + 1)}/${s}`))
+const uncovered = Object.keys(args.atoms).filter(k => args.atoms[k].length && !args.units.some(u => covers(u, k)))
+if (uncovered.length) log(`UNCOVERED atom folders (no unit): ${uncovered.join(', ')}`)
+const work = args.units.filter(u => slugsOf(u).length)
+const rew = await parallel(work.map(u => () => agent(rewritePrompt(u, slugsOf(u)), { label: `rewrite:${u.folder}`, phase: 'Rewrite', schema: REWRITE_SCHEMA, agentType: 'general-purpose' })))
 const audits = rew.map((r, i) => r || { scope: work[i].folder, atoms_reviewed: 0, actions: [], conflicts: [], error: 'agent failed' })
 const proposals = audits.flatMap(a => a.actions || [])
 phase('Verify')
@@ -145,4 +151,4 @@ for (const a of audits) {
   })
 }
 log(`proposals ${proposals.length}; verdicts ${Object.keys(verd).length}; kept/fixed ${audits.reduce((n, a) => n + a.actions.length, 0)}`)
-return { mode: 'rewrite', audits, verdicts: v ? v.verdicts : null, critic: null }
+return { mode: 'rewrite', audits, verdicts: v ? v.verdicts : null, critic: null, uncovered }

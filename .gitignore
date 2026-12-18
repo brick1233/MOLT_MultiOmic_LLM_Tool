@@ -1,9 +1,11 @@
-# Directories kept (empty .keep placeholder), contents never pushed
+# Directories kept via their INDEX.md (only tracked file), contents never pushed
 # Raw de-identified data — never to git (CLAUDE.md Scope)
 input_data/**
-!input_data/**/
-!input_data/.keep
-!input_data/internal_data/.keep
+!input_data/INDEX.md
+
+# Analysis projects (code, info/ metadata, results/) — local only; touch recreates layout
+analyses/**
+!analyses/INDEX.md
 
 # Session plans (may hold project/study detail)
 .claude/plans/**
@@ -15,6 +17,9 @@ multi-omic-brain/graveyard_memory/**
 
 # Project memory: patient-level IDs + results — local only
 multi-omic-brain/memory/projects/**
+
+# Personal machine settings
+.claude/settings.local.json
 
 # Local junk
 .DS_Store

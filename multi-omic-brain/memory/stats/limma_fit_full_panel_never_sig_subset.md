@@ -3,6 +3,7 @@ name: limma_fit_full_panel_never_sig_subset
 description: limma fits full feature panel; filter on detectability, never significance — sig subset distorts eBayes priors, arrayWeights, duplicateCorrelation; ward.D2 heatmaps then reshuffle
 metadata:
   type: stat-fact
+  kind: pitfall
 ---
 
 Fit on full panel (post detectability/QC filter). Restrict to significant / prior-signature features post hoc on results table, then BH on restricted set if that is the family. Never subset assay to sig features before `lmFit`.

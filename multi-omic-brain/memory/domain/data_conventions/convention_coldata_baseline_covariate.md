@@ -3,6 +3,7 @@ name: convention_coldata_baseline_covariate
 description: Add per-subject baseline feature LEVEL (log-scale assay row, not a baseline-subtracted assay) to colData(sce) as a covariate — subject key in lookup rownames, assert no duplicate keys, instantiate column NA, fill per subject, assert no NA
 metadata:
   type: general-fact
+  kind: data_practice
 ---
 
 Per-subject baseline feature taken from the log-scale assay (e.g. `logcounts`) — the LEVEL, NOT the baseline-subtracted assay — added to `colData(sce)` as a covariate `<baseline_feature_col>`:

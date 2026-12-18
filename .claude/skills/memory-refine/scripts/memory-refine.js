@@ -7,7 +7,7 @@ export const meta = {
   ],
 }
 
-// units: main lists them — one per methods-style subfolder, one per small tier (folder = path relative to memory_root)
+// units: from list_units.py --mode refine (units.json; folder = path relative to memory_root; root_only = loose files only)
 // batch: optional slug list -> audit only those atoms (+ cross-tier check vs all memory); critic only if args.critic
 const P = args.profile
 const ROOT = args.root
@@ -36,7 +36,7 @@ const CONTEXT = `
 Memory root ${MR}; index ${abs(P.index)}. Tiers (path relative to memory root → verify mode, allowed actions): ${Object.entries(TIERS).map(([k, t]) => `${k} → ${t.verify || 'pdf'}, ${Array.isArray(t.refine) ? t.refine.join('/') : 'all actions'}`).join('; ')}. projects/ is never audited.
 Goals: ${P.goals}
 Scope: ${P.scope}
-Atom format: YAML frontmatter (name == slug == filename; description one dense line; metadata: type), terse bullet body (never compress names, paths, thresholds, numbers, caveats, reasons). **Source:** line: tiers with source=required → exactly one last line **Source:** <citekey> p.N[; ...]; source=optional → at most one (user rulings may have none; mixed → "user ruling <date>; <citekey> p.N"). [[slug]] links must resolve anywhere under the memory root. One fact, one home.
+Atom format: YAML frontmatter (name == slug == filename; description one dense line; metadata: type, plus kind in tiers that define kinds: ${Object.entries(TIERS).filter(([, t]) => t.kinds).map(([k, t]) => `${k} → ${Object.keys(t.kinds).join('|')}`).join('; ') || 'none'}; keep an existing kind, add a missing one via fix), terse bullet body (never compress names, paths, thresholds, numbers, caveats, reasons). **Source:** line: tiers with source=required → exactly one last line **Source:** <citekey> p.N[; ...]; source=optional → at most one (user rulings may have none; mixed → "user ruling <date>; <citekey> p.N"). [[slug]] links must resolve anywhere under the memory root. One fact, one home.
 HOME RULE across tiers: calls/args/defaults of a package → methods implementation atom; method-independent statistical convention → stats; platform property or data-handling practice → domain; user preference → style.
 ROT (flag as action "fix" with generalised new_text, reason starting "rot:"): text true only for one user's data/processing/study, in non-project memory. Categories:
 ${args.rot || '(custom identifiers; factor levels/labels; project/study IDs; paths/file names; outside-source pointers; study-bound phrasing; personal code as canon; analysis-named atoms)'}
@@ -84,7 +84,7 @@ const CRITIC_SCHEMA = { type: 'object', properties: {
 function unitPrompt(u) {
   const t = TIERS[u.tier] || {}
   const allowed = Array.isArray(t.refine) ? t.refine.join(', ') : 'merge_into, trim, recompress, fix, graveyard'
-  const which = BATCH ? `Audit ONLY these batch atoms in ${MR}/${u.folder}: ${BATCH.join(', ')} (read neighbours for redundancy).` : `Read EVERY atom in ${MR}/${u.folder} (recursively).`
+  const which = BATCH ? `Audit ONLY these batch atoms in ${MR}/${u.folder}: ${BATCH.join(', ')} (read neighbours for redundancy).` : `Read EVERY atom in ${MR}/${u.folder} ${u.root_only ? '(only files directly in this folder; subfolders belong to other units)' : '(recursively)'}.`
   return `You audit memory unit ${u.folder} (tier ${u.tier}). ${which}
 ${CONTEXT}
 Tier ${u.tier}: verify mode ${t.verify || 'pdf'} — ${VERIFY[t.verify || 'pdf']} Atom kinds: ${tierKinds(u.tier)}. Allowed actions: ${allowed} (anything else → report as conflict/gap instead).

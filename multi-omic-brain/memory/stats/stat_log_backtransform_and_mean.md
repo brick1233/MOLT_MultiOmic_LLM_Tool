@@ -3,6 +3,7 @@ name: stat_log_backtransform_and_mean
 description: Absolute change needs back-transform before differencing (log diff = log FC again); average change as geometric mean (mean of log FC) — outlier-resistant default
 metadata:
   type: stat-fact
+  kind: convention
 ---
 
 Log-scale assay → difference of logs = log fold change, never absolute change. Absolute change = back-transform first (`2^logcounts` for log2, no pseudocount → no −1), then subtract native-unit baseline. 2^(log FC) = ratio, not change.

@@ -18,4 +18,4 @@ Downstream interpretation step for MOFA/DIABLO outputs or per-layer DE in clinic
 - Code: https://github.com/yigbt/multiGSEA ; https://bioconductor.org/packages/multiGSEA (GPL-3)
 - Example data: Quiros et al. 2017 mitochondrial stress (GEO GSE84631; PRIDE PXD006293; metabolomics from supplement), shipped in the package via data(transcriptome/proteome/metabolome).
 
-PDF: Paperpile reference id cd3823e0-a57a-42a1-b86c-311567abfbaa (full text read via get_text_content); no local copy
+PDF: Paperpile reference id cd3823e0-a57a-42a1-b86c-311567abfbaa (full text read via get_text_content); local `pdfs/Canzler and Hackermüller 2020 - multiGSEA - a GSEA-based pathway enrichment analysis for multi-omics data.pdf`

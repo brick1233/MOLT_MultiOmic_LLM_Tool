@@ -22,7 +22,11 @@ const TIERS = P.tiers || null
 const ATOMS = TIERS ? abs(P.memory_root) : abs(P.atom_root)
 const CARRY = args.carry || {}
 const CAP = args.cap || 3
-const tierOf = f => TIERS ? Object.keys(TIERS).find(k => { const r = (TIERS[k].root || P.memory_root + '/' + k).replace(P.memory_root.replace(/\/$/, '') + '/', ''); return f === r || f.startsWith(r + '/') }) : null
+// normalise paths: drop leading ./ and trailing /, make absolute roots relative to the tool root
+const norm = p => { p = (p || '').replace(/\/+$/, ''); if (p.startsWith(ROOT + '/')) p = p.slice(ROOT.length + 1); return p.replace(/^(\.\/)+/, '') }
+const MR_REL = norm(P.memory_root)
+const tierRel = k => { const r = norm(TIERS[k].root || MR_REL + '/' + k); return r.startsWith(MR_REL + '/') ? r.slice(MR_REL.length + 1) : r }
+const tierOf = f => { if (!TIERS) return null; f = norm(f); return Object.keys(TIERS).find(k => f === tierRel(k) || f.startsWith(tierRel(k) + '/')) }
 const harvestable = f => { if (!TIERS) return true; const k = tierOf(f); if (!k) return false; const h = TIERS[k].harvest || 'never'; return h === 'on' || (h === 'ask' && (CARRY[k] || []).length > 0) }
 const FOLDERS = args.folders.filter(harvestable)
 const ASK_TIERS = TIERS ? Object.keys(TIERS).filter(k => TIERS[k].harvest === 'ask' && (CARRY[k] || []).length) : []
@@ -85,6 +89,7 @@ const ATOMIZE_SCHEMA = {
       slug: { type: 'string' }, folder: { type: 'string', enum: FOLDERS },
       type: { type: 'string', enum: P.atom_types && P.atom_types.length ? P.atom_types : ['general-fact'] },
       description: { type: 'string' },
+      atom_kind: { type: 'string', description: 'REQUIRED when the folder\'s tier defines kinds (profile tiers.<tier>.kinds, e.g. stats: convention|pitfall|reference; domain: platform_fact|data_practice); written as metadata.kind. Omit for methods/style.' },
       body: { type: 'string', description: 'full body markdown incl. final **Source:** line, no frontmatter' },
     }, required: ['id','slug','folder','type','description','body'] } },
     contradictions: { type: 'array', items: { type: 'string' } },

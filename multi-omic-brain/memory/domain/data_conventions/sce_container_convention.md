@@ -3,6 +3,7 @@ name: sce_container_convention
 description: SingleCellExperiment = container for any omics matrix (not just single-cell), features × samples; assay/colData/rowData accessors; extract colData/rowData as data.frame, modify, reassign; sce[features, samples] with dim() before/after; DGEList for bulk RNA-seq DE
 metadata:
   type: general-fact
+  kind: data_practice
 ---
 
 Use **SCE** for any omics matrix — counts, metabolites, proteins — even when data not single-cell. One consistent structure across analysis types.
@@ -22,7 +23,7 @@ dat  <- colData(sce) %>% as.data.frame()
 mets <- rowData(sce) %>% as.data.frame()
 ```
 
-Join-and-reassign with rownames restore → [[convention_coldata_leftjoin_subject_id]]; new derived rowData rows → [[derived_feature_rowdata_provenance]].
+Join-and-reassign with rownames restore → [[style_coldata_leftjoin_rownames_restore]]; new derived rowData rows → [[derived_feature_rowdata_provenance]].
 
 Subsetting, standard Bioconductor order — rows = features, columns = samples:
 

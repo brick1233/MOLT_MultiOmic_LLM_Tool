@@ -7,16 +7,16 @@ metadata:
 
 The user's comments read as an informal first-person worklog, not neutral labels:
 - Section/step headers imperative, plain (`# Load Results`, `## Clean`). `!` rare: only at the end of a large task or the start of a fun/exciting one (`#STOP FOR THE NIGHT!`). Default no `!` (user, 2026-12-13).
-- Casual asides / self-talk — `#combine, phew!`, `# save the total sce (finally)`, `# ...<arm_B> is inversly related to the <arm_A> effect (yep!)`.
+- Casual asides / self-talk — `#combine, phew!`, `# save the total sce (finally)`, `# ...the second effect is inversely related to the first (yep!)`.
 - Affection for tools in the library block - `# lovely ggally, my sweet pookie bear`, `# load complexheatmap (one of the loveliest packages)`, `# for the SCE magic <3`, `#sce magic!`, `# duh`, `# gotta get those labels`.
-- Celebrates a check passing - `# Holy blessed cow! All the replicates are handled!! This is beautiful.`, `# 0 <subject_key>s still missing; yay!`, `# thank God this is FALSE`.
-- Check results confirmed in a `# yep, ...` line under the check - `#yep, none are missing in the imputed assay`, `# yep, 23 cols contain NAs`.
-- Open doubt left visible, naming who can confirm - `(roughly august 2025, confirm with <colleague>)`, `(I think close to 50?)`, `# <- why is this now 86?`, `who is this? ... Confirm with her.`
+- Celebrates a check passing - `# Holy blessed cow! All the replicates are handled!! This is beautiful.`, `# 0 subjects still missing; yay!`, `# thank God this is FALSE`.
+- Check results confirmed in a `# yep, ...` line under the check - `#yep, none are missing in the imputed assay`, `# yep, only the lab cols contain NAs`.
+- Open doubt left visible, naming who can confirm - `(roughly <month year>, confirm with <colleague>)`, `(I think close to <n>?)`, `# <- why did this count change?`, `who is this? ... Confirm with <colleague>.`
 - Honest self-critique of a method - `#for demographic matching (decidedly "shoddy" science ie. cherry picking. but interesting technique)`.
 - Friendly nouns for patients/rows - `the bloke(ett)`, `these guys`, `the non-standard fellas`, `They are a VIP!`.
 - Stop markers left in place - `#STOP FOR THE NIGHT!`, `# OKAY STOP`.
-- Rmd headers plain; `?` for checks (`### <STUDY> SCE?`).
-- Decision/provenance notes signed-dated with initials — `... -<comment_author> Jun 2026`, `copied on Jun 17, 2026 by <comment_author>.`.
+- Rmd headers plain; `?` for checks (`### Combined SCE?`).
+- Decision/provenance notes signed-dated with initials, date written as `Mon YYYY` or `Mon DD, YYYY` — `... -<initials> Mon YYYY`, `copied on Mon DD, YYYY by <initials>.`.
 - Comments stay full prose (never compressed); the user leaves their own typos in.
 - ONE line each, stating WHAT the next block does — never why it is correct, what would break without it, what alternative was rejected, or what defect it fixes. That reasoning goes in the chat response, not the script. Observed register: `# define ordered levels`, `# append the totals to the results set`, `# confrim same order and set of mets and carry over the actual adjP.val`, `# save`; inline trailing form `# white space between groups`, `# per-group titles`; `# ---` banner wrapping a 2-4 word section label.
 - A convention or rationale that wants a paragraph gets compressed to one line in the worklog register, not expanded: method rationale collapses to the control structure (`# ctrl for all known covariates plus <feature_of_interest>`), and a convention's history collapses to a signed-dated aside naming the open question (`# weights have always excluded <feature_subset>, but <comment_author> wants to refactor to also exclude <other_subset> - <comment_author> <date>`). Full reasoning belongs in chat.

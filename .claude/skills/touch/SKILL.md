@@ -9,7 +9,7 @@ Scaffold one new analysis project. Spec (naming, layout): `CLAUDE.local.md` §An
 
 ## Input
 -   Description: one line, required. Missing → ask.
--   Optional: data bundle(s) under `input_data/internal_data/` for README `## Data`. Missing → leave `<!-- improve -->` hint.
+-   Optional: data bundle(s) under `input_data/` (rows in `input_data/INDEX.md`) for README `## Data`. Missing → leave `<!-- improve -->` hint.
 
 ## Steps
 1.  Year: `date +%Y`. List existing: `find ./analyses -maxdepth 1 -type d -name "multiOmics_PRJ*"`. NNN = highest for that year + 1, 3-digit zero-padded; none that year → `001`. Name = `multiOmics_PRJ<YYYY><NNN>`.
@@ -47,7 +47,7 @@ Scaffold one new analysis project. Spec (naming, layout): `CLAUDE.local.md` §An
 
 6.  Data intake. Ask, then check. Pre-deployment tool is self-contained: a pipeline outside the tool → user copies it into `version001/info/` or describes it. Principle → `multi-omic-brain/memory/methods/preprocessing/pre_integration_data_readiness.md`.
     a.  Ask: bundle(s)/blocks used; how data was processed — describe, or point to the preprocessing pipeline.
-    a2. Ask: univariate (per-omic, feature-level) results available? Yes → user stores them in `input_data/internal_data/` beside bundles; note file, contents (stats or names only), model + threshold. No → recommend: multi-omic findings are supported by univariate results. Principle + preferred format (full stats table + metadata sidecar) → `multi-omic-brain/memory/methods/evaluation/univariate_results_support_integration.md`.
+    a2. Ask: univariate (per-omic, feature-level) results available? Yes → user stores them in `input_data/` beside bundles (+ row in `input_data/INDEX.md`); note file, contents (stats or names only), model + threshold. No → recommend: multi-omic findings are supported by univariate results. Principle + preferred format (full stats table + metadata sidecar) → `multi-omic-brain/memory/methods/evaluation/univariate_results_support_integration.md`.
     b.  Ask: batch/plate/site structure cleaned + normalised? No → say verbatim "hold up bruv. I'm not a garbage can. Clean 'yo shi' up." Yes → say verbatim "very good sir/ma'am. Your diligence will pay dividends".
     c.  Ask: covariates regressed vs retained; technical correction (SVs etc.); fit on whole cohort before subset + scale?; filters applied; derived/ratio/signature features (built against outcome?); outcome definition.
     d.  Large block (much bigger than the others) → ask whether it was filtered; may drown smaller blocks' signal. <!-- improve: size threshold -->

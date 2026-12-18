@@ -15,8 +15,8 @@ T = P.get('tiers') or {os.path.relpath(P['atom_root'], MR): {'root': P['atom_roo
 
 def atoms():
     out = {}
-    for t in T.values():
-        for dp, dn, fn in os.walk(t['root']):
+    for k, t in T.items():
+        for dp, dn, fn in os.walk(t.get('root', MR + '/' + k)):
             for f in fn:
                 if f.endswith('.md') and f != 'MEMORY.md':
                     out[os.path.relpath(os.path.join(dp, f), MR)] = open(os.path.join(dp, f)).read()

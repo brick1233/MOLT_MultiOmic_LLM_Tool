@@ -25,4 +25,4 @@ Adds objective limits (rho=1 → LDA, rho=0 → CCA), the Dantzig-type sparse fo
 - Data: Emory Predictive Health Institute (PHI), on request (http://predictivehealth.emory.edu/research/resources.html)
 - Supporting Information (multi-view extension, Algorithm 1, classification rule, random vs grid search) on the Biometrics/Wiley site; not read
 
-PDF: Paperpile reference id e282d44a-7447-4617-af5a-f55c1214dff2 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id e282d44a-7447-4617-af5a-f55c1214dff2 (full text read via get_text_content); local `pdfs/Safo et al. 2022 - Sparse linear discriminant analysis for multiview structured data.pdf`

@@ -20,4 +20,4 @@ Supplies interpretable reduced features per sample or contrast, and the inputs C
 - Paper code: https://github.com/saezlab/decoupleR_manuscript
 - Data: https://zenodo.org/record/5645208
 
-PDF: Paperpile reference id 327b1779-a68d-431d-ac23-e90ceda3ab4d (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 327b1779-a68d-431d-ac23-e90ceda3ab4d (full text read via get_text_content); local `pdfs/Badia-I-Mompel et al. 2022 - decoupleR - ensemble of computational methods to infer biological activities from omics data.pdf`

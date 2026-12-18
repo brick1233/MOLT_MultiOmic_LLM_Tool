@@ -18,4 +18,4 @@ It also provides a reusable label-free factor evaluation protocol (consensus k-m
 - Simulated data: R package InterSIM 2.2
 - Package versions: iCluster 2.1, intNMF 1.2, r.jive 2.1, omicade4 1.3, MOFA 1, MSFA 1, RGCCA 2.1.2, InterSIM 2.2, fgsea 1.16; scikit-fusion 1 (Python)
 
-PDF: Paperpile reference id 06abff4e-9ea2-4d01-a9a8-137bac534f2a (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 06abff4e-9ea2-4d01-a9a8-137bac534f2a (full text read via get_text_content); local `pdfs/Cantini et al. 2021 - Benchmarking joint multi-omics dimensionality reduction approaches for the study of cancer.pdf`

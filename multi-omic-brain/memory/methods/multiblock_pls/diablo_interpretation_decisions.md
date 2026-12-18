@@ -1,5 +1,5 @@
 ---
-name: diablo_interpretation_protocol
+name: diablo_interpretation_decisions
 description: Post-fit DIABLO interpretation decisions — read-only on fitted block.splsda, descriptive biology (no ORA/GSEA), modules on raw r not circos similarity, confidence-read thresholds, sparse-vs-baseline optimism, A–U graded links with D/U kept; runbook in multi-omic-brain/protocols/
 metadata:
   type: stat-fact

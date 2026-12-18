@@ -3,6 +3,7 @@ name: derived_feature_rowdata_provenance
 description: Derived/signature rows added to a feature table (SCE rowData) must fill every field existing rows carry (ID, description, type, unit, reference-panel + platform-native flags, derivation formula) and carry the platform in the rowname; ask the user for non-obvious values
 metadata:
   type: rule
+  kind: data_practice
 ---
 
 New feature-annotation (`rowData`) row for a derived/signature feature (not a raw platform measurement) MUST fill the rowname (feature ID) + every field the existing rows carry — typically ID (`<feature_id_col>`), description, type, unit, reference-panel flag, platform-native flag, derivation formula.

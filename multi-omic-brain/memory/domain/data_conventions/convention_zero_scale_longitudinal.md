@@ -3,6 +3,7 @@ name: convention_zero_scale_longitudinal
 description: Per-subject baseline subtraction for longitudinal SCE — copy log assay into a new named assay, loop over subject key subtracting each subject's own baseline (original log assay preserved); complements, does not replace, duplicateCorrelation blocking
 metadata:
   type: stat-fact
+  kind: data_practice
 ---
 
 Baseline-subtracted assay build. Copy the log-scale assay (e.g. `logcounts`) into a new assay `<change_assay>`, then subtract each subject's own baseline per subject key, written to that separate assay, original untouched:

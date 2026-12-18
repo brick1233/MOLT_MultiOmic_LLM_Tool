@@ -3,6 +3,7 @@ name: somascan_somamodules_gene_sets
 description: SomaScan enrichment rule — Candia's published SomaModules = preferred gene sets for somamers, don't rebuild; generic KEGG/Reactome/GO via multiGSEA/fgsea acceptable only for informal exploratory passes
 metadata:
   type: rule
+  kind: data_practice
 ---
 
 SomaScan somamer enrichment: SomaModules (Candia et al.) = preferred gene sets. Use the modules Candia built (generally accepted as good); don't rebuild. Rebuild only if needed (e.g. new panel/version) → build code https://osf.io/wemcs/overview; script list + inputs → [[somamodules_implementation]] step 9.

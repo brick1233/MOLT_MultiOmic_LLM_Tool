@@ -1,0 +1,17 @@
+{
+  "_note": "Template only — never loaded (Claude Code reads settings.json + settings.local.json). Copy to .claude/settings.local.json (git-ignored), replace every <placeholder>, delete blocks you don't need and this _note key. Machine-/user-specific settings live there, never in settings.json.",
+  "env": {
+    "RSTUDIO_PANDOC": "<path to the pandoc dir bundled with your RStudio/Quarto install>"
+  },
+  "permissions": {
+    "deny": [
+      "Skill(<personal_skill_name>)",
+      "Agent(<personal_agent_name>)"
+    ]
+  },
+  "claudeMdExcludes": [
+    "**/<parent_projects_dir>/*/CLAUDE.md",
+    "**/<parent_projects_dir>/*/.claude/CLAUDE.md",
+    "**/<parent_projects_dir>/*/.claude/CLAUDE.local.md"
+  ]
+}

@@ -18,4 +18,4 @@ Gives a rule on sample overlap and the requirements for benchmarking imputation.
 ## Code / data availability
 Review article. The paper gives no repository or data URLs and no R calls. R mappings in memory atoms come from package sources (imputeLCMD, pcaMethods, missMDA).
 
-PDF: Paperpile reference id e266d458-11a1-4394-86a9-c5d46235c0ed (full text read via get_text_content); no local copy
+PDF: Paperpile reference id e266d458-11a1-4394-86a9-c5d46235c0ed (full text read via get_text_content); local `pdfs/Song et al. 2020 - A review of integrative imputation for multi-omics datasets.pdf`

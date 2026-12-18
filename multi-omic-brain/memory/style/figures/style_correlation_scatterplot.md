@@ -2,7 +2,7 @@
 name: style_correlation_scatterplot
 description: Cross-study effect-vs-effect correlation scatterplot style — 4-group sig coloring, ggrepel + lm + ggpubr::stat_cor on the both-significant set only, n>=3 floor
 metadata:
-  type: stat-fact
+  type: user-style
 ---
 
 Scatterplot comparing two per-feature effect estimates — a reference effect (e.g. disease case-control logFC) vs a treatment-contrast logFC. 4 mutually-exclusive sig groups drive color; labels/lm/r use both-significant set ONLY; n-floor + finite ggrepel max.overlaps. Presentation styling: neutral black lm line + light grey CI ribbon (color already encodes sig_group, so a colored fit line reads decorative), `ggpubr::stat_cor` rather than hand-pasted r label, near-zero panel expansion via `expansion(mult=)`, `theme_classic` ([[style_theme_classic_default]]). Title/axes/units per [[rule_plot_titles_and_axes]].

@@ -3,6 +3,7 @@ name: reference_tradetools_bivariate
 description: TRADEtools bivariate = preferred way to correlate two studies' per-feature effect estimates (corrects sampling error both sides); outputs, no p/SE -> permutation null, signal-fraction check, quirks
 metadata:
   type: stat-fact
+  kind: reference
 ---
 
 Comparing two studies' per-feature effects (treatment vs disease signature, any omics) -> use TRADE (Nadig 2025 Nat Genet, 10.1038/s41588-025-02169-3; R `TRADEtools`, `devtools::install_github("ajaynadig/TRADEtools")`), not naive Spearman/Deming. `TRADE(mode = "bivariate", results1, results2)`; each input data.frame with `log2FoldChange` + `lfcSE`, identical rownames/order.

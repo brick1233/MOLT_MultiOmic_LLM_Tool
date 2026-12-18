@@ -2,7 +2,7 @@
 name: pitfall_shell_and_python_env_gotchas
 description: Local macOS/cloud-share gotchas — Bash tool skips ~/.zshrc (env vars look missing), Rmd knit env vars, cloud-synced share rename scramble, masked dplyr verbs, relative-path checksum files, false background-task completion
 metadata:
-  type: general-fact
+  type: user-feedback
 ---
 
 - Claude Code Bash shell = non-interactive zsh → `~/.zshrc` never sourced; vars exported there (e.g. an API key) look missing though user set them. Before reporting a key missing, user checks in an interactive shell: `zsh -i -c '[ -n "$<VAR>" ] && echo present'`. Per-call load without echoing value: `source <(grep '<VAR>' ~/.zshrc)` (shell state not kept between calls → prefix every command). Both use `$`/`~`/process substitution → not statically checkable per `.claude/CLAUDE.md`; user runs them via `!`. Durable fix (user runs, never Claude): move export to `~/.zshenv` or `env` block of personal `~/.claude/settings.json`, restart.

@@ -5,7 +5,9 @@ Stage writes <scratch>/merge/atoms/<folder>/<slug>.md + <scratch>/merge/report.t
 Apply copies staged files (incl. hand fixes) into the memory tree, adds index lines (under `## <tier>` / `### <sub>`),
 writes <literature_dir>/<citekey>.md (+ PDF line), appends NEEDS_USER items to <memory_root>/memory_discrepancies_for_review.md.
 Profile `tiers`: folders = paths relative to memory_root; `harvest: never` tiers refused; protected atoms (metadata type in
-`protected_types`, or a "user ruling" line) take only add / flag_wrong — replace -> NEEDS_USER. Legacy profile -> atom_root only."""
+`protected_types`, or a "user ruling" line) take only add / flag_wrong — replace -> NEEDS_USER. Legacy profile -> atom_root only.
+New atoms REFUSED when: subfolder of a `layout: flat` tier; target `## tier` / `### sub` index heading missing; tier has
+`kinds` and `atom_kind` not among them. `atom_kind` -> frontmatter `metadata.kind`."""
 import json, os, re, sys, shutil, collections, datetime
 
 PROF = json.load(open(sys.argv[1]))
@@ -99,8 +101,26 @@ def refused(i):
         report.append(f'REFUSED {i["id"]}: folder {i["folder"]} not in any tier'); return True
     return False
 
+INDEX_LINES = [l.strip() for l in open(INDEX).read().split('\n')]
+def placement_ok(i):
+    """new atoms only: flat tier -> no subfolder; target index heading must exist (else the atom would be unindexed)."""
+    if not TIERS:
+        return True
+    k = tier_of(i['folder'])
+    t = TIERS[k]
+    rel = os.path.relpath(t.get('root', MR + '/' + k), MR)
+    sub = i['folder'][len(rel) + 1:] if i['folder'] != rel else ''
+    if sub and t.get('layout', 'nested') == 'flat':
+        report.append(f'REFUSED {i["id"]}: tier {k} is layout=flat, no subfolder {i["folder"]}'); return False
+    if f'## {rel}' not in INDEX_LINES or (sub and f'### {sub.split("/")[0]}' not in INDEX_LINES):
+        report.append(f'REFUSED {i["id"]}: no index heading for {i["folder"]} -> add the heading (user) first'); return False
+    kinds = t.get('kinds') or {}
+    if kinds and i.get('atom_kind') not in kinds:
+        report.append(f'REFUSED {i["id"]}: atom_kind {i.get("atom_kind")!r} not in tier {k} kinds {sorted(kinds)}'); return False
+    return True
+
 for i in items:  # new atoms first
-    if i['kind'] != 'new_atom' or refused(i):
+    if i['kind'] != 'new_atom' or refused(i) or not placement_ok(i):
         continue
     body = pick(i, 'body')
     if body is None:
@@ -109,7 +129,8 @@ for i in items:  # new atoms first
     body = re.sub(r'^---\n.*?\n---\n', '', body.lstrip(), flags=re.S)
     if slug in existing or slug in staged:
         report.append(f'COLLISION new atom {slug} ({i["id"]}) -> skipped'); continue
-    fm = f"---\nname: {slug}\ndescription: {i['description']}\nmetadata:\n  type: {i['type']}\n---\n\n"
+    kind = f"\n  kind: {i['atom_kind']}" if i.get('atom_kind') else ''
+    fm = f"---\nname: {slug}\ndescription: {i['description']}\nmetadata:\n  type: {i['type']}{kind}\n---\n\n"
     staged[slug] = (i['folder'], fm + body.strip() + '\n', True)
 
 for i in items:  # then edits, in order

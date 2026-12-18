@@ -2,7 +2,7 @@
 name: style_complexheatmap
 description: Project-agnostic ComplexHeatmap style for effect-size heatmaps — row-scale, optional direction-flip, ward.D2, colorRamp2 anchored at real min/max with 0 midpoint (median when 0 is meaningless)
 metadata:
-  type: stat-fact
+  type: user-style
 ---
 
 ComplexHeatmap style for effect-size / response heatmaps. Build matrix from an EXTRACTED assay copy (never mutate master SCE); row-scale; cluster ward.D2; diverging color centered at 0; row labels assigned LAST. Direction-flip OPTIONAL, not default — only for interpretability.
@@ -50,7 +50,7 @@ draw(ht, heatmap_legend_side = "bottom", column_title = <title>)
 
 `<readable_name_col>`: use the readable-name column of the platform at hand.
 
-Cluster-block-collapsed variant (body collapsed to one median per cluster×feature-cluster block): z-score each continuous covariate ACROSS SAMPLES first, then average within cluster — raw means put age/BMI/HbA1c on incompatible scales needing one ramp each, so rows can't be compared; on z-scale every bar reads in SD units off one shared ramp centered at 0. Binary covariates stay within-cluster proportions of a 0/1 indicator on fixed `colorRamp2(c(0, 0.5, 1), ...)` — already interpretable, don't z-score. Categorical LABELS (group / arm / sample type) never collapsed: keep per-sample so strip shows each cluster's actual composition.
+Cluster-block-collapsed variant (body collapsed to one median per cluster×feature-cluster block): z-score each continuous covariate ACROSS SAMPLES first, then average within cluster — raw means put demographic/clinical covariates (e.g. age, BMI) on incompatible scales needing one ramp each, so rows can't be compared; on z-scale every bar reads in SD units off one shared ramp centered at 0. Binary covariates stay within-cluster proportions of a 0/1 indicator on fixed `colorRamp2(c(0, 0.5, 1), ...)` — already interpretable, don't z-score. Categorical LABELS (group / arm / sample type) never collapsed: keep per-sample so strip shows each cluster's actual composition.
 
 `Heatmap(name =)` sets default legend title, but `heatmap_legend_param = list(title = ...)` OVERRIDES it — stale `name =` is inert for display. Check `heatmap_legend_param` title before believing a legend is mislabelled.
 

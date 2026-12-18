@@ -2,7 +2,7 @@
 name: style_na_neutralized_never_imputed
 description: NAs are neutralized at the point of use (complete.obs, na.rm, which(), na_col) and rendered as explicit absence — never silently filled; any imputation carries a written, flagged justification (method choice → methods imputation atoms)
 metadata:
-  type: stat-fact
+  type: user-style
 ---
 
 Missing values are not filled in by default. They are neutralized where they are consumed — `use = "complete.obs"` on correlations, `na.rm = TRUE` on summaries, `[which(<test>), ]` for subscripts that must not carry `NA` rows — and rendered as explicit absence in figures (`na_col = "grey90"`) rather than as zero. Across the user's ~9,000-line script corpus there is exactly ONE imputation, and it carries an inline comment naming the decision's source.

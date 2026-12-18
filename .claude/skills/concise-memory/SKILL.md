@@ -33,10 +33,13 @@ name: <short_snake_case_slug>
 description: <one-line summary — used to decide relevance during recall>
 metadata:
   type: user-style | user-feedback | project | general-fact | rule | stat-fact | disease-fact
+  kind: <tier kind>   # only in tiers whose profile entry defines `kinds` (literature/harvest_profile.json tiers.<tier>.kinds)
 ---
 
 <the fact, compressed per rules below>
 ```
+
+`kind` = the atom's role within its tier, from the harvest profile (e.g. stats: `convention | pitfall | reference`; domain: `platform_fact | data_practice`). Tiers without `kinds` (methods — kind is in the slug suffix; style) carry no `kind` line. `check_memory.py` flags missing/wrong kinds (`KIND`). Type follows the tier: style → `user-style | user-feedback | rule`; stats → `stat-fact` (or a protected `rule`/`user-feedback`); domain → `general-fact` (statistical conventions `stat-fact`).
 
 For `user-feedback`, `rule`, and `project` types, follow the fact with `**Why:**` and `**How to apply:**` lines. Link related memories with `[[other_slug]]` only when the target file already exists — verify it exists before adding the link; never link to a memory that hasn't been written yet.
 

@@ -17,6 +17,8 @@ for a in res['audits']:
     for x in a['actions']:
         touch[x['slug']].append((a['scope'][:20], x['action']))
         if x['action'] == 'merge_into':
+            if not x.get('target'):
+                print('MERGE WITHOUT TARGET (stage will skip):', x['slug']); continue
             touch[x['target']].append((a['scope'][:20], 'merge_target'))
 tiers = collections.Counter((x.get('folder') or '?').split('/')[0] + ':' + x['action'] for a in res['audits'] for x in a.get('actions', []))
 print('\nBY TIER:', dict(sorted(tiers.items())))

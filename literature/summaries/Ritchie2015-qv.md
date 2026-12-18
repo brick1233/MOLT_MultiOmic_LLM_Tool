@@ -18,4 +18,4 @@ Covers design/contrast setup, weights, blocking, voom for RNA-seq, gene set test
 ## Code / data availability
 limma on Bioconductor (http://www.bioconductor.org); user guide via limmaUsersGuide(); support https://support.bioconductor.org. WEHI MSigDB R collections: http://bioinf.wehi.edu.au/software/MSigDB. Example data: GEO GSE2593, GSE52870; Pickrell et al. RNA-seq.
 
-PDF: Paperpile reference id f6014494-11fc-43be-8718-bb6ea31597bd (full text read via get_text_content); no local copy
+PDF: Paperpile reference id f6014494-11fc-43be-8718-bb6ea31597bd (full text read via get_text_content); local `pdfs/Ritchie et al. 2015 - limma powers differential expression analyses for RNA-sequencing and microarray studies.pdf`

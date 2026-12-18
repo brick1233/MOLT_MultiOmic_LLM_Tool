@@ -22,4 +22,4 @@ Useful for picking a supervised integration method for binary outcome with small
 - Real datasets: retrieval instructions in original studies — RV144 HIV vaccine (Fourati 2019, Nat Commun), COVID-19 severity (Overmyer 2021, Cell Syst), TCGA breast cancer (Koboldt 2012, Nature).
 - Supplementary data at Briefings in Bioinformatics online (not attached in Paperpile; not read).
 
-PDF: Paperpile reference id 83c92fbe-3649-0f2f-806d-3ea36270af65 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id 83c92fbe-3649-0f2f-806d-3ea36270af65 (full text read via get_text_content); local `pdfs/Novoloaca et al. 2024 - Comparative analysis of integrative classification methods for multi-omics data.pdf`

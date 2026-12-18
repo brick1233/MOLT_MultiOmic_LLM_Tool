@@ -3,6 +3,7 @@ name: ukb_nightingale_panel_diff
 description: UK Biobank Nightingale panel reference — glycerol absent from UKB panel; Corrected_Ala = UKB spectrometer-drift-corrected alanine, a dataset reusing the name without a correction is plain alanine; ukbnmr::nmr_info is the source; nmr_info$Nightingale == FALSE = ukbnmr-computed rows; user-derived features absent from nmr_info
 metadata:
   type: general-fact
+  kind: platform_fact
 ---
 
 UK Biobank Nightingale panel lacks glycerol (present in single-site internal datasets, absent in UKB; no glycerol in `ukbnmr::nmr_info$Biomarker`).

@@ -25,4 +25,4 @@ For our data (plasma metabolomics + SomaScan proteomics, no transcriptomics/phos
 - Meta PKN: shipped in COSMOS R package (current docs: `data(meta_network)`; meta PKN license CC-BY-NC 4.0, code GPL-3).
 - Solver in paper: IBM CPLEX 12.7.1.0; R 4.0.2.
 
-PDF: Paperpile reference id c4699d24-281b-02a7-93dc-309266d21c30 (full text read via get_text_content); no local copy
+PDF: Paperpile reference id c4699d24-281b-02a7-93dc-309266d21c30 (full text read via get_text_content); local `pdfs/Dugourd et al. 2021 - Causal integration of multi-omics data with prior knowledge to generate mechanistic hypotheses.pdf`
